@@ -349,12 +349,16 @@ internal fun AppGate(
                 }
             }
             is AuthState.Unauthenticated -> {
+                // Sem tela de login: qualquer saida de conta volta para o modo sem conta.
                 if (allowCachedProfileAccess) {
                     enterProfileGate(cachedProfiles, syncOnEnter = false)
                 } else {
                     ProfileRepository.clearInMemory()
                     profileSelectionLoading = false
-                    gateScreen = AppGateScreen.Auth.name
+                    gateScreen = AppGateScreen.Loading.name
+                }
+                if (AuthRepository.state.value is AuthState.Unauthenticated) {
+                    AuthRepository.signInAnonymously()
                 }
             }
             is AuthState.Authenticated -> {
