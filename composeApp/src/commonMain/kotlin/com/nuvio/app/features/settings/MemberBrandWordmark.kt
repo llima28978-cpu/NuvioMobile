@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.features.membership.MemberAccessRepository
 import com.nuvio.app.features.membership.MemberTier
-import com.nuvio.app.features.vip.VipRepository
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -85,11 +84,6 @@ internal fun MemberBrandWordmark(
         MemberAccessRepository.access
     }.collectAsStateWithLifecycle()
 
-    val vip by remember {
-        VipRepository.ensureStarted()
-        VipRepository.active
-    }.collectAsStateWithLifecycle()
-
     Row(
         modifier = modifier.height(height),
         verticalAlignment = Alignment.CenterVertically,
@@ -98,18 +92,7 @@ internal fun MemberBrandWordmark(
             modifier = Modifier.height(height),
             contentDescription = contentDescription,
         )
-        if (vip) {
-            Spacer(modifier = Modifier.width(height * 0.14f))
-            Text(
-                text = "VIP",
-                style = TextStyle(
-                    color = Color(0xFFE5182B),
-                    fontSize = (height.value * MemberWordmarkHeightRatio).sp,
-                    fontWeight = FontWeight.Bold,
-                ),
-            )
-        }
-        val tier = access.tier.takeUnless { vip }
+        val tier = access.tier
         AnimatedVisibility(
             visible = tier != null,
             enter = fadeIn(tween(360)) +

@@ -57,13 +57,6 @@ internal actual object MemberAssetStorage {
         return if (writeFile(avatarDirectory, path, bytes)) fileUrl(path) else null
     }
 
-    actual fun loadVipPayload(): String? =
-        NSUserDefaults.standardUserDefaults.stringForKey("nexos_vip_payload")
-
-    actual fun saveVipPayload(payload: String) {
-        NSUserDefaults.standardUserDefaults.setObject(payload, forKey = "nexos_vip_payload")
-    }
-
     actual fun clearAccess() {
         NSUserDefaults.standardUserDefaults.removeObjectForKey(accessPayloadKey)
         NSFileManager.defaultManager.removeItemAtPath(legacyBrandingPath, null)

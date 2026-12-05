@@ -51,12 +51,6 @@ internal actual object MemberAssetStorage {
         return file.takeIf { it.isFile && it.length() > 0L }?.toURI()?.toString()
     }
 
-    actual fun loadVipPayload(): String? = preferences?.getString("vip_payload", null)
-
-    actual fun saveVipPayload(payload: String) {
-        preferences?.edit()?.putString("vip_payload", payload)?.apply()
-    }
-
     actual fun clearAccess() {
         preferences?.edit()?.remove(accessPayloadKey)?.apply()
         legacyBrandingFile?.delete()
