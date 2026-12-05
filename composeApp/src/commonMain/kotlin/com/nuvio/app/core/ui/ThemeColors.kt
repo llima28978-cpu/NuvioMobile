@@ -161,16 +161,17 @@ object ThemeColors {
     )
 
     val White = ThemeColorPalette(
-        secondary = Color(0xFFF5F5F5),
-        secondaryVariant = Color(0xFFE0E0E0),
-        nativeAccentHex = "#F5F5F5",
-        onSecondary = Color(0xFF111111),
-        onSecondaryVariant = Color(0xFF111111),
-        focusRing = Color(0xFFFFFFFF),
-        focusBackground = Color(0xFF303030),
-        background = Color(0xFF0D0D0D),
-        backgroundElevated = Color(0xFF1A1A1A),
-        backgroundCard = Color(0xFF222222),
+        secondary = Color(0xFFE5182B),
+        secondaryVariant = Color(0xFF1565FF),
+        accentGradient = listOf(Color(0xFF1565FF), Color(0xFFE5182B)),
+        nativeAccentHex = "#E5182B",
+        onSecondary = Color.White,
+        onSecondaryVariant = Color.White,
+        focusRing = Color(0xFF3D8BFF),
+        focusBackground = Color(0xFF132A55),
+        background = Color(0xFF07080F),
+        backgroundElevated = Color(0xFF10131F),
+        backgroundCard = Color(0xFF171B2C),
     )
 
     fun getColorPalette(
