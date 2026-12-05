@@ -10,4 +10,6 @@ internal expect object MemberAssetStorage {
     fun loadProfileAvatar(cacheKey: String): String?
     fun saveProfileAvatar(cacheKey: String, bytes: ByteArray): String?
     fun clearAccess()
+    fun loadVipPayload(): String?
+    fun saveVipPayload(payload: String)
 }

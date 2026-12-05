@@ -5,6 +5,9 @@ import com.nuvio.app.core.ui.CustomThemeColors
 import com.nuvio.app.core.ui.NativeTabBridge
 import com.nuvio.app.core.ui.ThemeColors
 import com.nuvio.app.features.membership.MemberAccessRepository
+import com.nuvio.app.features.membership.MemberTier
+import com.nuvio.app.features.vip.VipRepository
+import com.nuvio.app.features.vip.withVip
 import com.nuvio.app.features.membership.availableAppThemes
 import com.nuvio.app.features.membership.resolveAppTheme
 import com.nuvio.app.features.membership.resolveCustomThemeColors
@@ -96,7 +99,7 @@ object ThemeSettingsRepository {
     fun setTheme(theme: AppTheme) {
         ensureLoaded()
         val access = MemberAccessRepository.access.value
-        if (theme !in availableAppThemes(access.entitlements)) return
+        if (theme !in availableAppThemes(access.entitlements.withVip(VipRepository.active.value))) return
         if (_selectedThemePreference.value == theme) return
         _selectedThemePreference.value = theme
         ThemeSettingsStorage.saveSelectedTheme(theme.name)
@@ -106,7 +109,10 @@ object ThemeSettingsRepository {
     fun setCustomTheme(colors: CustomThemeColors) {
         ensureLoaded()
         val access = MemberAccessRepository.access.value
-        val selectedColors = resolveCustomThemeColors(colors, access.tier)
+        val selectedColors = resolveCustomThemeColors(
+            colors,
+            access.tier ?: MemberTier.SUPPORTER.takeIf { VipRepository.active.value },
+        )
         ThemeSettingsStorage.saveCustomThemeColors(selectedColors.encode())
         ThemeSettingsStorage.saveSelectedTheme(AppTheme.CUSTOM.name)
         _customThemePreference.value = selectedColors
@@ -155,6 +161,12 @@ object ThemeSettingsRepository {
         if (observesMembership) return
         observesMembership = true
         MemberAccessRepository.ensureStarted()
+        VipRepository.ensureStarted()
+        scope.launch {
+            VipRepository.active.collect {
+                if (hasLoaded) applyEffectiveTheme()
+            }
+        }
         scope.launch {
             MemberAccessRepository.access.collect {
                 if (hasLoaded) applyEffectiveTheme()
@@ -164,11 +176,17 @@ object ThemeSettingsRepository {
 
     private fun applyEffectiveTheme() {
         val access = MemberAccessRepository.access.value
+        val vip = VipRepository.active.value
+        // Sem escolha do usuario, o VIP continua no tema NEXOS em vez de trocar sozinho.
+        val vipDefault = AppTheme.WHITE.takeIf { vip && access.tier == null }
         val effective = resolveAppTheme(
-            selectedTheme = _selectedThemePreference.value,
-            entitlements = access.entitlements,
+            selectedTheme = _selectedThemePreference.value ?: vipDefault,
+            entitlements = access.entitlements.withVip(vip),
         )
-        _customThemeColors.value = resolveCustomThemeColors(_customThemePreference.value, access.tier)
+        _customThemeColors.value = resolveCustomThemeColors(
+            _customThemePreference.value,
+            access.tier ?: MemberTier.SUPPORTER.takeIf { vip },
+        )
         _selectedTheme.value = effective
         NativeTabBridge.publishAccentColor(
             ThemeColors.getColorPalette(effective, _customThemeColors.value).nativeAccentHex,

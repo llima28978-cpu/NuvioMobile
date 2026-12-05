@@ -45,6 +45,9 @@ import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.features.membership.MemberAccessRepository
 import com.nuvio.app.features.membership.availableAppThemes
 import com.nuvio.app.features.profiles.ProfileRepository
+import com.nuvio.app.features.vip.VipCard
+import com.nuvio.app.features.vip.VipRepository
+import com.nuvio.app.features.vip.withVip
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.cd_selected
 import nuvio.composeapp.generated.resources.custom_theme_edit
@@ -63,9 +66,13 @@ internal fun AppearanceThemePicker(
     val customColors by ThemeSettingsRepository.customThemeColors.collectAsStateWithLifecycle()
     val profileState by ProfileRepository.state.collectAsStateWithLifecycle()
     val profileId = profileState.activeProfile?.profileIndex
-    val gradientEnabled = memberAccess.tier != null
+    val vip by remember {
+        VipRepository.ensureStarted()
+        VipRepository.active
+    }.collectAsStateWithLifecycle()
+    val gradientEnabled = memberAccess.tier != null || vip
     var showEditor by rememberSaveable(profileId, gradientEnabled) { mutableStateOf(false) }
-    val themes = availableAppThemes(memberAccess.entitlements)
+    val themes = availableAppThemes(memberAccess.entitlements.withVip(vip))
     val themeSpacing = if (isTablet) NuvioTokens.Space.s16 else NuvioTokens.Space.s12
     BoxWithConstraints(
         modifier = Modifier
@@ -80,6 +87,7 @@ internal fun AppearanceThemePicker(
         val themeColumns = ((maxWidth + themeSpacing) / (minThemeCellWidth + themeSpacing))
             .toInt().coerceIn(1, preferredColumns)
         Column(verticalArrangement = Arrangement.spacedBy(themeSpacing)) {
+            VipCard()
             themes.chunked(themeColumns).forEach { rowThemes ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
