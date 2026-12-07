@@ -55,6 +55,8 @@ private data class AddonPushItem(
 
 private const val ADDON_PUSH_DEBOUNCE_MS = 500L
 
+private const val DEFAULT_META_ADDON_URL = "https://v3-cinemeta.strem.io/manifest.json"
+
 internal fun shouldPushAddonsToServer(authState: AuthState): Boolean =
     authState is AuthState.Authenticated && !authState.isAnonymous
 
@@ -77,7 +79,12 @@ object AddonRepository {
         currentProfileId = effectiveProfileId
         log.d { "initialize() — loading local addons for profile $currentProfileId" }
 
-        val storedUrls = dedupeManifestUrls(AddonStorage.loadInstalledAddonUrls(currentProfileId))
+        val loadedUrls = dedupeManifestUrls(AddonStorage.loadInstalledAddonUrls(currentProfileId))
+        // Sem um addon de metadados, a tela de detalhes falha ("Nenhum addon fornece metadados").
+        // Garante o Cinemeta (público, padrão do ecossistema) para título, sinopse, capa e elenco.
+        val needsDefaultMeta = !isUsingPrimaryAddonsFromSecondaryProfile() &&
+            loadedUrls.none { it.contains("cinemeta", ignoreCase = true) }
+        val storedUrls = if (needsDefaultMeta) loadedUrls + DEFAULT_META_ADDON_URL else loadedUrls
         val enabledByUrl = loadLocalEnabledStates()
         log.d { "initialize() — local addon count: ${storedUrls.size}" }
         if (storedUrls.isEmpty()) return
@@ -99,6 +106,7 @@ object AddonRepository {
                 refreshAddon(manifestUrl)
             }
         }
+        if (needsDefaultMeta) persist()
     }
 
     fun onProfileChanged(profileId: Int) {
