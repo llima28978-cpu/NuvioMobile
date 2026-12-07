@@ -56,6 +56,7 @@ private data class AddonPushItem(
 private const val ADDON_PUSH_DEBOUNCE_MS = 500L
 
 private const val DEFAULT_META_ADDON_URL = "https://v3-cinemeta.strem.io/manifest.json"
+private const val DEFAULT_SUBTITLES_ADDON_URL = "https://opensubtitles-v3.strem.io/manifest.json"
 
 internal fun shouldPushAddonsToServer(authState: AuthState): Boolean =
     authState is AuthState.Authenticated && !authState.isAnonymous
@@ -82,9 +83,13 @@ object AddonRepository {
         val loadedUrls = dedupeManifestUrls(AddonStorage.loadInstalledAddonUrls(currentProfileId))
         // Sem um addon de metadados, a tela de detalhes falha ("Nenhum addon fornece metadados").
         // Garante o Cinemeta (público, padrão do ecossistema) para título, sinopse, capa e elenco.
-        val needsDefaultMeta = !isUsingPrimaryAddonsFromSecondaryProfile() &&
-            loadedUrls.none { it.contains("cinemeta", ignoreCase = true) }
-        val storedUrls = if (needsDefaultMeta) loadedUrls + DEFAULT_META_ADDON_URL else loadedUrls
+        val canSeed = !isUsingPrimaryAddonsFromSecondaryProfile()
+        val missingDefaults = if (!canSeed) emptyList() else buildList {
+            if (loadedUrls.none { it.contains("cinemeta", ignoreCase = true) }) add(DEFAULT_META_ADDON_URL)
+            if (loadedUrls.none { it.contains("opensubtitles", ignoreCase = true) }) add(DEFAULT_SUBTITLES_ADDON_URL)
+        }
+        val needsDefaultMeta = missingDefaults.isNotEmpty()
+        val storedUrls = loadedUrls + missingDefaults
         val enabledByUrl = loadLocalEnabledStates()
         log.d { "initialize() — local addon count: ${storedUrls.size}" }
         if (storedUrls.isEmpty()) return
