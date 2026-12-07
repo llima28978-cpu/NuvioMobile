@@ -152,6 +152,20 @@ fun ProfileEditScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    val galleryPicker = LocalGalleryPicker.current
+                    if (galleryPicker != null) {
+                        NuvioPrimaryButton(
+                            text = "Escolher da galeria",
+                            onClick = {
+                                galleryPicker.pick { picked ->
+                                    if (picked != null) {
+                                        avatarUrl = picked
+                                        selectedAvatarId = null
+                                    }
+                                }
+                            },
+                        )
+                    }
                     NuvioInputField(
                         value = avatarUrl,
                         onValueChange = { value ->

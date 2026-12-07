@@ -136,7 +136,14 @@ object NetworkStatusRepository {
             return NetworkCondition.NoInternet
         }
 
-        val supabaseReachable = SupabaseEndpointConfig.restEndpointUrls().any { url ->
+        // Build sem backend configurado (NUVIO_SUPABASE_URL vazio): não há servidor para testar,
+        // então ter internet já basta. Antes, a lista vazia fazia o app ficar sempre "ServersUnreachable".
+        val backendUrls = SupabaseEndpointConfig.restEndpointUrls()
+        if (backendUrls.isEmpty()) {
+            return NetworkCondition.Online
+        }
+
+        val supabaseReachable = backendUrls.any { url ->
             probeReachable(
                 url = url,
                 headers = mapOf("apikey" to ServerConfigurationRepository.active.value.publishableKey),

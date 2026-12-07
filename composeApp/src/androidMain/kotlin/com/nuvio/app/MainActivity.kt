@@ -6,6 +6,12 @@ import com.nuvio.app.features.audiosync.AudioSyncFallback
 import com.nuvio.app.features.autosync.AutoSyncPreferencesAndroid
 import android.os.Bundle
 import androidx.activity.compose.setContent
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.CompositionLocalProvider
+import com.nuvio.app.features.profiles.GalleryPicker
+import com.nuvio.app.features.profiles.LocalGalleryPicker
+import java.io.File
 
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.SystemBarStyle
@@ -77,6 +83,29 @@ import com.nuvio.app.features.watchprogress.ResumePromptStorage
 import com.nuvio.app.features.watchprogress.WatchProgressStorage
 
 open class MainActivity : AppCompatActivity() {
+    private var galleryCallback: ((String?) -> Unit)? = null
+    private val galleryLauncher = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        val callback = galleryCallback
+        galleryCallback = null
+        val saved = uri?.let { picked ->
+            runCatching {
+                val dir = File(filesDir, "avatars").apply { mkdirs() }
+                val target = File(dir, "avatar_${System.currentTimeMillis()}.jpg")
+                contentResolver.openInputStream(picked)?.use { input ->
+                    target.outputStream().use { output -> input.copyTo(output) }
+                } ?: return@runCatching null
+                "file://" + target.absolutePath
+            }.getOrNull()
+        }
+        callback?.invoke(saved)
+    }
+    private val galleryPicker = object : GalleryPicker {
+        override fun pick(onResult: (String?) -> Unit) {
+            galleryCallback = onResult
+            galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }
+    }
+
     private var pipRemoteActionReceiver: PipRemoteActionReceiver? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -157,7 +186,9 @@ open class MainActivity : AppCompatActivity() {
         handleIncomingAppIntent(intent)
 
         setContent {
-            App()
+            CompositionLocalProvider(LocalGalleryPicker provides galleryPicker) {
+                App()
+            }
         }
     }
 
