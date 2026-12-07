@@ -143,14 +143,9 @@ fun ProfileEditScreen(
             NuvioSurfaceCard {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = stringResource(Res.string.profile_custom_avatar_url),
+                        text = "Foto do perfil",
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = stringResource(Res.string.profile_custom_avatar_url_description),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     val galleryPicker = LocalGalleryPicker.current
                     if (galleryPicker != null) {
@@ -164,23 +159,6 @@ fun ProfileEditScreen(
                                     }
                                 }
                             },
-                        )
-                    }
-                    NuvioInputField(
-                        value = avatarUrl,
-                        onValueChange = { value ->
-                            avatarUrl = value
-                            if (value.isNotBlank()) {
-                                selectedAvatarId = null
-                            }
-                        },
-                        placeholder = stringResource(Res.string.profile_custom_avatar_url_placeholder),
-                    )
-                    if (avatarUrlIsInvalid) {
-                        Text(
-                            text = stringResource(Res.string.profile_avatar_url_invalid),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
                         )
                     }
                 }
