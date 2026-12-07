@@ -20,10 +20,10 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v6
       - run: touch local.properties
-      - run: ./gradlew :androidApp:assembleFullDebug -Pnuvio.android.distribution=full -Pnuvio.ios.distribution=appstore --stacktrace
+      - run: ./gradlew :androidApp:assembleFullBenchmark -PreleaseMinifyEnabled=true -Pnuvio.android.distribution=full -Pnuvio.ios.distribution=appstore --stacktrace
       - uses: actions/upload-artifact@v7
         with:
-          path: androidApp/build/outputs/apk/full/debug/androidApp-full-debug.apk
+          path: androidApp/build/outputs/apk/full/benchmark/androidApp-full-benchmark.apk
           archive: false
           if-no-files-found: error
           retention-days: 7
