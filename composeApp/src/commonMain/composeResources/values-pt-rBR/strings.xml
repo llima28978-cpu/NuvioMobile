@@ -5,7 +5,7 @@
     <string name="theme_arctic_blue">Azul ártico</string>
     <string name="theme_graphite">Grafite</string>
     <string name="profile_choose_background">Escolher fundo do perfil</string>
-    <string name="profile_background_member_note">Você pode configurar URLs de fundo personalizadas no painel web do Nuvio.</string>
+    <string name="profile_background_member_note">Você pode configurar URLs de fundo personalizadas no painel web do NEXOS STREM.</string>
     <string name="profile_background_normal">Normal</string>
     <string name="profile_background_custom">Personalizado</string>
     <string name="about_licenses_attributions_subtitle">Fontes de dados, agradecimentos e licenças da plataforma</string>
@@ -613,7 +613,7 @@
     <string name="compose_tracking_list_picker_loading">Carregando listas…</string>
     <string name="compose_tracking_list_picker_subtitle">Escolha onde salvar este título</string>
     <string name="action_donate">Doar</string>
-    <string name="action_support_nuvio">Apoiar o Nuvio</string>
+    <string name="action_support_nuvio">Apoiar o NEXOS STREM</string>
     <string name="cw_action_go_to_details">Ir para detalhes</string>
     <string name="cw_action_remove">Remover</string>
     <string name="cw_action_start_from_beginning">Começar do início</string>
@@ -1024,15 +1024,15 @@
     <string name="settings_notifications_test_requires_saved_show">Salve uma série na sua biblioteca primeiro para testar notificações.</string>
     <string name="settings_notifications_test_title">Notificação de teste</string>
     <string name="community_section_title">Comunidade</string>
-    <string name="community_section_description">Veja as pessoas que constroem e apoiam o Nuvio em Mobile, TV e Web.</string>
-    <string name="community_membership_title">Assinatura de apoiador do Nuvio</string>
-    <string name="community_membership_description">Apoiar o Nuvio ajuda a cobrir custos de infraestrutura e o desenvolvimento contínuo, mantendo a experiência principal gratuita para todos.</string>
+    <string name="community_section_description">Veja as pessoas que constroem e apoiam o NEXOS STREM em Mobile, TV e Web.</string>
+    <string name="community_membership_title">Assinatura de apoiador do NEXOS STREM</string>
+    <string name="community_membership_description">Apoiar o NEXOS STREM ajuda a cobrir custos de infraestrutura e o desenvolvimento contínuo, mantendo a experiência principal gratuita para todos.</string>
     <string name="community_view_supporter_membership">Ver assinatura de apoiador</string>
     <string name="community_membership_you_are">Você é um</string>
     <string name="community_membership_thank_you">Obrigado.</string>
     <string name="community_membership_supporter_since">Apoiador desde %1$s.</string>
     <string name="community_membership_connected_title">Patreon conectado</string>
-    <string name="community_membership_connected_description">Nenhum nível ativo do Nuvio foi encontrado nesta conta do Patreon. Veja as opções disponíveis ou atualize após alterar sua assinatura no Patreon.</string>
+    <string name="community_membership_connected_description">Nenhum nível ativo do NEXOS STREM foi encontrado nesta conta do Patreon. Veja as opções disponíveis ou atualize após alterar sua assinatura no Patreon.</string>
     <string name="community_membership_manage">Gerenciar assinatura</string>
     <string name="community_membership_refresh">Atualizar</string>
     <string name="community_membership_refreshing">Atualizando…</string>

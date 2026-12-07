@@ -134,6 +134,12 @@ android {
     }
 
     buildTypes {
+        getByName("debug") {
+            // Só arm64 (celulares atuais): o APK fica bem menor que com as 4 arquiteturas.
+            ndk {
+                abiFilters += "arm64-v8a"
+            }
+        }
         getByName("release") {
             val minifyRelease = providers.gradleProperty("releaseMinifyEnabled")
                 .map(String::toBooleanStrict)

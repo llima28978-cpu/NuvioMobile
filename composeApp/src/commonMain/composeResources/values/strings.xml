@@ -5,7 +5,7 @@
     <string name="theme_arctic_blue">Arctic Blue</string>
     <string name="theme_graphite">Graphite</string>
     <string name="profile_choose_background">Choose Profile Background</string>
-    <string name="profile_background_member_note">Custom background URLs can be configured from the Nuvio web panel.</string>
+    <string name="profile_background_member_note">Custom background URLs can be configured from the NEXOS STREM web panel.</string>
     <string name="profile_background_normal">Normal</string>
     <string name="profile_background_custom">Custom</string>
     <string name="about_licenses_attributions_subtitle">Data sources, acknowledgements, and platform licenses</string>
@@ -616,7 +616,7 @@
     <string name="compose_tracking_list_picker_loading">Loading lists…</string>
     <string name="compose_tracking_list_picker_subtitle">Choose where to save this title</string>
     <string name="action_donate">Donate</string>
-    <string name="action_support_nuvio">Support Nuvio</string>
+    <string name="action_support_nuvio">Support NEXOS STREM</string>
     <string name="cw_action_go_to_details">Go to details</string>
     <string name="cw_action_remove">Remove</string>
     <string name="cw_action_start_from_beginning">Start from beginning</string>
@@ -1037,15 +1037,15 @@
     <string name="settings_notifications_permission_disabled">System notifications are disabled for NEXOS STREM. Enable them to receive alerts and test notifications.</string>
     <string name="settings_notifications_section_alerts">ALERTS</string>
     <string name="community_section_title">Community</string>
-    <string name="community_section_description">See the people building and supporting Nuvio across Mobile, TV, and Web.</string>
-    <string name="community_membership_title">Nuvio Supporter Membership</string>
-    <string name="community_membership_description">Supporting Nuvio helps cover infrastructure and ongoing development while keeping the core experience free for everyone.</string>
+    <string name="community_section_description">See the people building and supporting NEXOS STREM across Mobile, TV, and Web.</string>
+    <string name="community_membership_title">NEXOS STREM Supporter Membership</string>
+    <string name="community_membership_description">Supporting NEXOS STREM helps cover infrastructure and ongoing development while keeping the core experience free for everyone.</string>
     <string name="community_view_supporter_membership">View Supporter Membership</string>
     <string name="community_membership_you_are">You’re a</string>
     <string name="community_membership_thank_you">Thank you.</string>
     <string name="community_membership_supporter_since">Supporter since %1$s.</string>
     <string name="community_membership_connected_title">Patreon is connected</string>
-    <string name="community_membership_connected_description">No active Nuvio tier was found on this Patreon account. View the available options or refresh after changing your Patreon membership.</string>
+    <string name="community_membership_connected_description">No active NEXOS STREM tier was found on this Patreon account. View the available options or refresh after changing your Patreon membership.</string>
     <string name="community_membership_manage">Manage membership</string>
     <string name="community_membership_refresh">Refresh</string>
     <string name="community_membership_refreshing">Refreshing</string>

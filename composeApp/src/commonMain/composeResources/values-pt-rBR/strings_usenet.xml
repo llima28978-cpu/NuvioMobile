@@ -232,7 +232,7 @@
     <string name="usenet_ranking_score">Pontuação</string>
     <string name="usenet_ranking_score_value">Pontuação: %1$s</string>
     <string name="usenet_ranking_import_export">Importar / exportar perfil</string>
-    <string name="usenet_ranking_import_hint">Compartilhe perfis nativos do Nuvio, os mesmos arquivos do NuvioTV, sem senhas de provedor nem chaves de indexador. Copiar põe o perfil na área de transferência; Colar carrega um perfil copiado como rascunho. Revise e Salve para aplicar.</string>
+    <string name="usenet_ranking_import_hint">Compartilhe perfis nativos do NEXOS STREM, os mesmos arquivos do NEXOS STREMTV, sem senhas de provedor nem chaves de indexador. Copiar põe o perfil na área de transferência; Colar carrega um perfil copiado como rascunho. Revise e Salve para aplicar.</string>
     <string name="usenet_ranking_export">Copiar perfil</string>
     <string name="usenet_ranking_import">Colar perfil</string>
     <string name="usenet_ranking_copied">Perfil de ordenação copiado</string>

@@ -3,7 +3,7 @@
     <string name="party_start_title">Assistir junto</string>
     <string name="party_start_description">Convide seus amigos. Cada um reproduz das próprias fontes e todos ficam sincronizados.</string>
     <string name="party_start_action">Iniciar sessão em grupo</string>
-    <string name="party_sign_in_required">Entre na sua conta Nuvio para usar as sessões em grupo.</string>
+    <string name="party_sign_in_required">Entre na sua conta NEXOS STREM para usar as sessões em grupo.</string>
     <string name="party_unavailable">As sessões em grupo não estão disponíveis no momento.</string>
     <string name="party_experimental">As sessões em grupo são experimentais e podem não funcionar como esperado.</string>
     <string name="party_code_label">Código da sessão</string>

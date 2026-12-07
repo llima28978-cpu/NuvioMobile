@@ -232,7 +232,7 @@
     <string name="usenet_ranking_score">Score</string>
     <string name="usenet_ranking_score_value">Score: %1$s</string>
     <string name="usenet_ranking_import_export">Import / export profile</string>
-    <string name="usenet_ranking_import_hint">Share native Nuvio profiles, the same files NuvioTV uses, without provider passwords or indexer keys. Copy puts the profile on the clipboard; Paste loads a copied profile as a draft. Review and Save to apply it.</string>
+    <string name="usenet_ranking_import_hint">Share native NEXOS STREM profiles, the same files NEXOS STREMTV uses, without provider passwords or indexer keys. Copy puts the profile on the clipboard; Paste loads a copied profile as a draft. Review and Save to apply it.</string>
     <string name="usenet_ranking_export">Copy profile</string>
     <string name="usenet_ranking_import">Paste profile</string>
     <string name="usenet_ranking_copied">Sorting profile copied</string>
