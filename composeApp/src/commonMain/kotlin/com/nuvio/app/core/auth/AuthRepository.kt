@@ -54,9 +54,6 @@ object AuthRepository {
                 email = null,
                 isAnonymous = true,
             )
-        } else {
-            // NEXOS STREM nao tem tela de login: entra direto sem conta.
-            signInAnonymously()
         }
 
         sessionStatusJob = scope.launch {
