@@ -138,11 +138,11 @@ private fun ActionItem(
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = 18.dp, vertical = 6.dp),
+            .padding(horizontal = 14.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.padding(top = 6.dp).size(34.dp))
-        Text(label, color = Color.White, fontSize = 14.sp)
+        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.padding(top = 5.dp).size(26.dp))
+        Text(label, color = Color.White, fontSize = 12.sp)
     }
 }

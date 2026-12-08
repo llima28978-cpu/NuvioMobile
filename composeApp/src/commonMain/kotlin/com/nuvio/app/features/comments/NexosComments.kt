@@ -84,7 +84,7 @@ internal object NexosCommentsRepository {
             },
         ).decodeList<NexosComment>()
 
-    suspend fun add(type: String, id: String, body: String, parentId: String?, avatarUrl: String?) {
+    suspend fun add(type: String, id: String, body: String, parentId: String?, avatarUrl: String?, authorName: String?) {
         SupabaseProvider.client.postgrest.from("comments").insert(
             buildJsonObject {
                 put("content_type", type)
@@ -92,6 +92,7 @@ internal object NexosCommentsRepository {
                 put("body", body)
                 if (parentId != null) put("parent_id", parentId)
                 if (avatarUrl != null) put("avatar_url", avatarUrl)
+                if (!authorName.isNullOrBlank()) put("author_name", authorName)
             },
         )
     }
@@ -156,16 +157,16 @@ fun NexosCommentsSection(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
             .clickable { open = true }
-            .padding(horizontal = 18.dp, vertical = 6.dp),
+            .padding(horizontal = 14.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Box {
             Icon(
                 Icons.Outlined.ChatBubbleOutline,
                 contentDescription = "Comentários",
                 tint = Color.White,
-                modifier = Modifier.padding(top = 6.dp, end = 6.dp).size(34.dp),
+                modifier = Modifier.padding(top = 5.dp, end = 5.dp).size(26.dp),
             )
             if (count > 0) {
                 Text(
@@ -180,7 +181,7 @@ fun NexosCommentsSection(
                 )
             }
         }
-        Text("Comentários", color = Color.White, fontSize = 14.sp)
+        Text("Comentários", color = Color.White, fontSize = 12.sp)
     }
     if (open) {
         Dialog(
@@ -266,7 +267,26 @@ private fun CommentsScreen(contentType: String, contentId: String, onBack: () ->
     val profileAvatar = profileState.activeProfile?.avatarUrl
     LaunchedEffect(profileAvatar) {
         if (profileAvatar != null && profileAvatar.startsWith("file://") && uploadedAvatar == null) {
-            picker?.upload(profileAvatar) { uploadedAvatar = it }
+            picker?.upload(profileAvatar) { url ->
+                uploadedAvatar = url
+                val p = profileState.activeProfile
+                if (url != null && p != null) {
+                    scope.launch {
+                        runCatching {
+                            com.nuvio.app.features.profiles.ProfileRepository.updateProfile(
+                                profileIndex = p.profileIndex,
+                                name = p.name,
+                                avatarColorHex = p.avatarColorHex,
+                                avatarId = p.avatarId,
+                                avatarUrl = url,
+                                profileBackgroundId = p.profileBackgroundId,
+                                profileBackgroundUrl = p.profileBackgroundUrl,
+                                usesPrimaryAddons = p.usesPrimaryAddons,
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
     var deleteTarget by remember { mutableStateOf<NexosComment?>(null) }
@@ -417,7 +437,7 @@ private fun CommentsScreen(contentType: String, contentId: String, onBack: () ->
                             sending = true
                             val parent = replyTo?.let { it.parentId ?: it.id }
                             scope.launch {
-                                runCatching { NexosCommentsRepository.add(contentType, contentId, text, parent, myAvatar) }
+                                runCatching { NexosCommentsRepository.add(contentType, contentId, text, parent, myAvatar, profileState.activeProfile?.name) }
                                     .onSuccess { text = ""; replyTo = null; reload++ }
                                     .onFailure { error = "Não foi possível enviar o comentário." }
                                 sending = false
