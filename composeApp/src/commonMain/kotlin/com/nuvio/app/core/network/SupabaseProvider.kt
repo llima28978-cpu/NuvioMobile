@@ -4,6 +4,7 @@ import com.nuvio.app.core.build.AppVersionConfig
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.annotations.SupabaseInternal
 import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.auth.FlowType
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.functions.Functions
 import io.github.jan.supabase.postgrest.Postgrest
@@ -110,7 +111,12 @@ object SupabaseProvider {
                     contentConverter = KotlinxWebsocketSerializationConverter(supabaseJson)
                 }
             }
-            install(Auth)
+            install(Auth) {
+                // Fluxo implícito: o link de volta (nexos://auth) traz a sessão e o tipo (recovery).
+                flowType = FlowType.IMPLICIT
+                scheme = "nexos"
+                host = "auth"
+            }
             install(Postgrest)
             install(Functions)
             install(Storage)

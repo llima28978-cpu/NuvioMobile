@@ -3,6 +3,8 @@ package com.nuvio.app.features.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -85,6 +87,32 @@ private fun AccountSettingsBody(
 
             when (val state = authState) {
                 is AuthState.Authenticated -> {
+                    if (!state.isAnonymous && (state.displayName != null || state.avatarUrl != null)) {
+                        Row(
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            state.avatarUrl?.let { url ->
+                                coil3.compose.AsyncImage(
+                                    model = url,
+                                    contentDescription = null,
+                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(56.dp)
+                                        .clip(androidx.compose.foundation.shape.CircleShape),
+                                )
+                            }
+                            state.displayName?.let { displayName ->
+                                Text(
+                                    text = displayName,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
+                    }
                     AccountInfoRow(
                         label = stringResource(Res.string.settings_account_status),
                         value = if (state.isAnonymous) {

@@ -12,6 +12,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import com.nuvio.app.features.profiles.GalleryPicker
 import com.nuvio.app.features.profiles.LocalGalleryPicker
 import java.io.File
+import com.nuvio.app.core.auth.AuthRepository
+import com.nuvio.app.core.network.SupabaseProvider
+import io.github.jan.supabase.auth.handleDeeplinks
 
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.SystemBarStyle
@@ -235,6 +238,15 @@ open class MainActivity : AppCompatActivity() {
     private fun handleIncomingAppIntent(intent: Intent?) {
         val appUrl = (intent?.dataString ?: intent?.getStringExtra(LinkActivity.EXTRA_LINK))?.trim().orEmpty()
         if (appUrl.isBlank()) return
+        if (appUrl.startsWith("nexos://auth")) {
+            // Retorno do login com Google ou do link de recuperação de senha (Supabase Auth).
+            SupabaseProvider.client.handleDeeplinks(
+                Intent(Intent.ACTION_VIEW, android.net.Uri.parse(appUrl)),
+            ) { session ->
+                if (session.type == "recovery") AuthRepository.markRecovery()
+            }
+            return
+        }
         handleAppUrl(appUrl)
     }
 }

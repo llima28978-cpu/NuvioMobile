@@ -39,7 +39,8 @@ import com.nuvio.app.core.ui.NativeTabBridge
 import com.nuvio.app.core.ui.NuvioTokens
 import com.nuvio.app.core.ui.PlatformBackHandler
 import com.nuvio.app.core.ui.nuvio
-import com.nuvio.app.features.auth.AuthScreen
+import com.nuvio.app.features.auth.NexosAuthScreen
+import com.nuvio.app.features.auth.NexosResetPasswordScreen
 import com.nuvio.app.features.membership.MemberAccessRepository
 import com.nuvio.app.features.profiles.AvatarRepository
 import com.nuvio.app.features.profiles.NuvioProfile
@@ -439,6 +440,12 @@ internal fun AppGate(
         )
     }
 
+    val recoveryRequired by AuthRepository.recoveryRequired.collectAsStateWithLifecycle()
+    if (recoveryRequired) {
+        NexosResetPasswordScreen(modifier = Modifier.fillMaxSize())
+        return
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         AnimatedContent(
             targetState = gateScreen,
@@ -463,7 +470,7 @@ internal fun AppGate(
                     )
                 }
                 AppGateScreen.Auth.name -> {
-                    AuthScreen(
+                    NexosAuthScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .background(MaterialTheme.nuvio.colors.background)

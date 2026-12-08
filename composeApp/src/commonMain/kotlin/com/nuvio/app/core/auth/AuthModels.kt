@@ -7,6 +7,8 @@ sealed interface AuthState {
         val userId: String,
         val email: String?,
         val isAnonymous: Boolean,
+        val displayName: String? = null,
+        val avatarUrl: String? = null,
     ) : AuthState
 }
 

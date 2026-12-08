@@ -5,7 +5,12 @@ import com.nuvio.app.core.network.SupabaseProvider
 import com.nuvio.app.core.storage.LocalAccountDataCleaner
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.exception.AuthRestException
+import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.auth.providers.builtin.Email
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.exceptions.RestException
 import io.github.jan.supabase.functions.functions
@@ -25,6 +30,7 @@ import kotlinx.coroutines.sync.withLock
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.getString
 
+const val AUTH_REDIRECT_URL = "nexos://auth"
 private const val KEY_HAD_ACCOUNT_SESSION = "had_account_session"
 private const val KEY_SIGNED_OUT_NOTICE = "signed_out_notice"
 
@@ -37,6 +43,12 @@ object AuthRepository {
 
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
+
+    private val _recoveryRequired = MutableStateFlow(false)
+    /** true quando o usuário abriu o link de recuperação de senha e precisa definir a nova senha. */
+    val recoveryRequired: StateFlow<Boolean> = _recoveryRequired.asStateFlow()
+
+    fun markRecovery() { _recoveryRequired.value = true }
 
     private var initialized = false
     private var sessionStatusJob: Job? = null
@@ -69,10 +81,15 @@ object AuthRepository {
                         if (!validateRemoteSession(userId)) return@collect
                         AuthStorage.saveFlag(KEY_HAD_ACCOUNT_SESSION, true)
                         AuthStorage.saveFlag(KEY_SIGNED_OUT_NOTICE, false)
+                        val meta = user?.userMetadata
+                        fun metaText(key: String) = runCatching { meta?.get(key)?.jsonPrimitive?.contentOrNull }
+                            .getOrNull()?.takeIf { it.isNotBlank() }
                         _state.value = AuthState.Authenticated(
                             userId = userId,
                             email = user?.email,
                             isAnonymous = false,
+                            displayName = metaText("full_name") ?: metaText("name"),
+                            avatarUrl = metaText("avatar_url") ?: metaText("picture"),
                         )
                     }
                     is SessionStatus.NotAuthenticated -> {
@@ -136,6 +153,52 @@ object AuthRepository {
         log.e(e) { "Email sign-up failed" }
         _error.value = e.safeAuthErrorDescription()
             ?: getString(Res.string.auth_sign_up_failed)
+    }
+
+    /** Cadastro com nome. Retorna true se o Supabase exige confirmação por e-mail antes de entrar. */
+    suspend fun signUpWithProfile(name: String, email: String, password: String): Result<Boolean> = runCatching {
+        _error.value = null
+        SupabaseProvider.client.auth.signUpWith(Email) {
+            this.email = email
+            this.password = password
+            data = buildJsonObject { put("full_name", name) }
+        }
+        SupabaseProvider.client.auth.currentSessionOrNull() == null
+    }
+
+    suspend fun resetPasswordForEmail(email: String): Result<Unit> = runCatching {
+        SupabaseProvider.client.auth.resetPasswordForEmail(email, redirectUrl = AUTH_REDIRECT_URL)
+    }
+
+    suspend fun updatePassword(newPassword: String): Result<Unit> = runCatching {
+        SupabaseProvider.client.auth.updateUser { password = newPassword }
+        _recoveryRequired.value = false
+    }
+
+    fun cancelRecovery() { _recoveryRequired.value = false }
+
+    /** Abre o fluxo OAuth oficial do Google (navegador) e volta ao app pelo link nexos://auth. */
+    suspend fun signInWithGoogle(): Result<Unit> = runCatching {
+        SupabaseProvider.client.auth.signInWith(Google)
+    }
+
+    fun friendlyError(e: Throwable): String {
+        val raw = (e.safeAuthErrorDescription() ?: e.message).orEmpty()
+        val low = raw.lowercase()
+        return when {
+            "invalid login credentials" in low -> "E-mail ou senha incorretos."
+            "email not confirmed" in low -> "Confirme seu e-mail antes de entrar (veja a caixa de entrada)."
+            "already registered" in low || "already been registered" in low -> "Este e-mail já está cadastrado."
+            "password should be at least" in low || "weak" in low -> "A senha é muito fraca. Use pelo menos 6 caracteres."
+            "rate limit" in low || "too many" in low || "after" in low && "seconds" in low ->
+                "Muitas tentativas. Aguarde um pouco e tente de novo."
+            "provider is not enabled" in low || "unsupported provider" in low ->
+                "Login com Google ainda não está ativado no servidor."
+            "network" in low || "unable to resolve" in low || "timeout" in low ->
+                "Sem conexão com o servidor. Verifique a internet."
+            raw.isNotBlank() -> raw
+            else -> "Algo deu errado. Tente novamente."
+        }
     }
 
     suspend fun signInWithEmail(email: String, password: String): Result<Unit> = runCatching {
