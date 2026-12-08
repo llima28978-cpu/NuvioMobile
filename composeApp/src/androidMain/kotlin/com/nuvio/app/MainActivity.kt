@@ -163,6 +163,11 @@ open class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
+        com.nuvio.app.core.prefs.NexosPrefs.backend = object : com.nuvio.app.core.prefs.NexosPrefsBackend {
+            private val sp = applicationContext.getSharedPreferences("nexos_prefs", MODE_PRIVATE)
+            override fun getString(key: String): String? = sp.getString(key, null)
+            override fun putString(key: String, value: String) { sp.edit().putString(key, value).apply() }
+        }
         enableEdgeToEdge(
             navigationBarStyle = SystemBarStyle.dark(
                 scrim = 0xFF020404.toInt(),

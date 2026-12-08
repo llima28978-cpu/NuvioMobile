@@ -1,0 +1,449 @@
+package com.nuvio.app.features.admin
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.nuvio.app.core.auth.AuthRepository
+import com.nuvio.app.core.auth.AuthState
+import com.nuvio.app.core.network.SupabaseProvider
+import com.nuvio.app.features.comments.NexosCommentsRepository
+import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.postgrest.query.Order
+import io.github.jan.supabase.postgrest.rpc
+import kotlinx.coroutines.launch
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+@Serializable
+private data class AdminReport(
+    @SerialName("comment_id") val commentId: String,
+    @SerialName("user_id") val userId: String,
+    val body: String,
+    @SerialName("author_name") val authorName: String = "",
+    @SerialName("content_type") val contentType: String = "",
+    @SerialName("content_id") val contentId: String = "",
+    @SerialName("report_count") val reportCount: Int = 1,
+    @SerialName("age_seconds") val ageSeconds: Long = 0,
+    @SerialName("author_banned") val authorBanned: Boolean = false,
+)
+
+@Serializable
+private data class AdminComment(
+    @SerialName("comment_id") val commentId: String,
+    @SerialName("user_id") val userId: String,
+    val body: String,
+    @SerialName("author_name") val authorName: String = "",
+    @SerialName("content_type") val contentType: String = "",
+    @SerialName("content_id") val contentId: String = "",
+    @SerialName("age_seconds") val ageSeconds: Long = 0,
+    @SerialName("author_banned") val authorBanned: Boolean = false,
+)
+
+@Serializable
+private data class AdminUser(
+    @SerialName("user_id") val userId: String,
+    val email: String = "",
+    val name: String = "",
+    @SerialName("age_seconds") val ageSeconds: Long = 0,
+    val banned: Boolean = false,
+    @SerialName("is_admin") val isAdmin: Boolean = false,
+)
+
+@Serializable
+private data class AdminEntry(@SerialName("user_id") val userId: String, val email: String = "")
+
+@Serializable
+private data class Stats(
+    val users: Int = 0, val comments: Int = 0, val likes: Int = 0,
+    val favorites: Int = 0, val reports: Int = 0, val banned: Int = 0,
+)
+
+@Serializable
+private data class RoleRow(val role: String = "user")
+
+private val Red = Color(0xFFE5213B)
+private val Blue = Color(0xFF4D8DFF)
+private val Dim = Color(0xFF8E93A6)
+private val CardBg = Color(0xFF12172A)
+
+private fun ago(s: Long): String {
+    val m = s / 60; val h = m / 60; val d = h / 24
+    return when { s < 60 -> "agora"; m < 60 -> "$m min"; h < 24 -> "$h h"; else -> "$d d" }
+}
+
+private suspend fun myRole(): String =
+    runCatching { SupabaseProvider.client.postgrest.rpc("my_role").decodeAs<String>() }.getOrDefault("user")
+
+/** Botão "Painel ADM" nas configurações da conta (só aparece para admin/dono). */
+@Composable
+fun NexosAdminEntry(modifier: Modifier = Modifier) {
+    val auth by AuthRepository.state.collectAsState()
+    val me = auth as? AuthState.Authenticated ?: return
+    if (me.isAnonymous) return
+    var role by remember(me.userId) { mutableStateOf("user") }
+    LaunchedEffect(me.userId) { role = myRole() }
+    if (role == "user") return
+    var open by remember { mutableStateOf(false) }
+    Row(
+        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0x22FFFFFF))
+            .clickable { open = true }.padding(horizontal = 16.dp, vertical = 14.dp),
+    ) {
+        Text(if (role == "owner") "Painel ADM (Dono)" else "Painel ADM", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+    }
+    if (open) {
+        Dialog(
+            onDismissRequest = { open = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+        ) { AdminPanel(isOwner = role == "owner", onBack = { open = false }) }
+    }
+}
+
+@Composable
+private fun AdminPanel(isOwner: Boolean, onBack: () -> Unit) {
+    val tabs = buildList {
+        add("Denúncias"); add("Comentários"); add("Usuários"); add("Avisos"); add("Addons"); add("Números")
+        if (isOwner) add("Admins")
+    }
+    var tab by remember { mutableStateOf(0) }
+    Column(modifier = Modifier.fillMaxSize().background(Color(0xFF070B18)).statusBarsPadding().navigationBarsPadding()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar", tint = Color.White,
+                modifier = Modifier.size(22.dp).clickable { onBack() })
+            Text("Painel ADM", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            tabs.forEachIndexed { i, name ->
+                Text(
+                    name,
+                    color = if (i == tab) Color.White else Dim,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clip(RoundedCornerShape(20.dp))
+                        .background(if (i == tab) Red else CardBg)
+                        .clickable { tab = i }
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                )
+            }
+        }
+        Column(modifier = Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp)) {
+            when (tabs[tab]) {
+                "Denúncias" -> ReportsTab()
+                "Comentários" -> CommentsTab()
+                "Usuários" -> UsersTab()
+                "Avisos" -> AnnouncementsTab()
+                "Addons" -> AddonsTab()
+                "Números" -> StatsTab()
+                "Admins" -> AdminsTab()
+            }
+        }
+    }
+}
+
+@Composable
+private fun Msg(text: String?, error: Boolean = false) {
+    if (text != null) Text(text, color = if (error) Color(0xFFFF6B77) else Color(0xFF6FE3A0), fontSize = 13.sp)
+}
+
+@Composable
+private fun Action(label: String, color: Color = Red, onClick: () -> Unit) {
+    Text(label, color = color, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { onClick() })
+}
+
+@Composable
+private fun ReportsTab() {
+    val scope = rememberCoroutineScope()
+    var items by remember { mutableStateOf<List<AdminReport>>(emptyList()) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var reload by remember { mutableStateOf(0) }
+    LaunchedEffect(reload) {
+        runCatching { SupabaseProvider.client.postgrest.rpc("admin_reports").decodeList<AdminReport>() }
+            .onSuccess { items = it; error = null }.onFailure { error = "Não foi possível carregar." }
+    }
+    LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { Msg(error, true) }
+        if (items.isEmpty() && error == null) item { Text("Nenhuma denúncia.", color = Dim, fontSize = 14.sp) }
+        items(items, key = { it.commentId }) { r ->
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(CardBg).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("${r.authorName} • ${r.reportCount} denúncia(s) • ${ago(r.ageSeconds)}", color = Dim, fontSize = 12.sp)
+                Text(r.body, color = Color(0xFFEDEFF7), fontSize = 14.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                    Action("Excluir") { scope.launch { runCatching { NexosCommentsRepository.delete(r.commentId) }; reload++ } }
+                    Action(if (r.authorBanned) "Desbanir autor" else "Banir autor") {
+                        scope.launch { runCatching { setBan(r.userId, !r.authorBanned) }; reload++ }
+                    }
+                    Action("Ignorar", Dim) {
+                        scope.launch {
+                            runCatching { SupabaseProvider.client.postgrest.from("comment_reports").delete { filter { eq("comment_id", r.commentId) } } }
+                            reload++
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private suspend fun setBan(userId: String, banned: Boolean) {
+    SupabaseProvider.client.postgrest.rpc("admin_set_ban", buildJsonObject {
+        put("p_user", userId); put("p_banned", banned)
+    })
+}
+
+@Composable
+private fun CommentsTab() {
+    val scope = rememberCoroutineScope()
+    var items by remember { mutableStateOf<List<AdminComment>>(emptyList()) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var reload by remember { mutableStateOf(0) }
+    LaunchedEffect(reload) {
+        runCatching { SupabaseProvider.client.postgrest.rpc("admin_comments", buildJsonObject { put("p_limit", 100) }).decodeList<AdminComment>() }
+            .onSuccess { items = it; error = null }.onFailure { error = "Não foi possível carregar." }
+    }
+    LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { Msg(error, true) }
+        if (items.isEmpty() && error == null) item { Text("Nenhum comentário.", color = Dim, fontSize = 14.sp) }
+        items(items, key = { it.commentId }) { c ->
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(CardBg).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("${c.authorName} • ${ago(c.ageSeconds)} • ${c.contentType} ${c.contentId}", color = Dim, fontSize = 12.sp)
+                Text(c.body, color = Color(0xFFEDEFF7), fontSize = 14.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                    Action("Excluir") { scope.launch { runCatching { NexosCommentsRepository.delete(c.commentId) }; reload++ } }
+                    Action(if (c.authorBanned) "Desbanir autor" else "Banir autor") {
+                        scope.launch { runCatching { setBan(c.userId, !c.authorBanned) }; reload++ }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UsersTab() {
+    val scope = rememberCoroutineScope()
+    var items by remember { mutableStateOf<List<AdminUser>>(emptyList()) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var reload by remember { mutableStateOf(0) }
+    LaunchedEffect(reload) {
+        runCatching { SupabaseProvider.client.postgrest.rpc("admin_users").decodeList<AdminUser>() }
+            .onSuccess { items = it; error = null }.onFailure { error = "Não foi possível carregar." }
+    }
+    LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item { Msg(error, true) }
+        item { Text("${items.size} conta(s)", color = Dim, fontSize = 12.sp) }
+        items(items, key = { it.userId }) { u ->
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(CardBg).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    (if (u.name.isNotBlank()) u.name + " • " else "") + u.email,
+                    color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium,
+                )
+                Text(
+                    "criada há ${ago(u.ageSeconds)}" + (if (u.isAdmin) " • Admin" else "") + (if (u.banned) " • BANIDO" else ""),
+                    color = if (u.banned) Red else Dim, fontSize = 12.sp,
+                )
+                Action(if (u.banned) "Desbanir" else "Banir") { scope.launch { runCatching { setBan(u.userId, !u.banned) }; reload++ } }
+            }
+        }
+    }
+}
+
+@Serializable
+private data class AnnRow(val id: String, val message: String, val active: Boolean = true)
+
+@Composable
+private fun AnnouncementsTab() {
+    val scope = rememberCoroutineScope()
+    var text by remember { mutableStateOf("") }
+    var items by remember { mutableStateOf<List<AnnRow>>(emptyList()) }
+    var info by remember { mutableStateOf<String?>(null) }
+    var reload by remember { mutableStateOf(0) }
+    LaunchedEffect(reload) {
+        runCatching {
+            SupabaseProvider.client.postgrest.from("announcements").select { order("created_at", Order.DESCENDING); limit(20) }.decodeList<AnnRow>()
+        }.onSuccess { items = it }
+    }
+    LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(value = text, onValueChange = { if (it.length <= 300) text = it },
+                    label = { Text("Aviso para todos os usuários") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                Action("Publicar aviso", Blue) {
+                    if (text.isBlank()) return@Action
+                    scope.launch {
+                        runCatching {
+                            SupabaseProvider.client.postgrest.from("announcements").insert(buildJsonObject { put("message", text.trim()) })
+                        }.onSuccess { text = ""; info = "Aviso publicado." }.onFailure { info = "Falha ao publicar." }
+                        reload++
+                    }
+                }
+                Msg(info)
+            }
+        }
+        items(items, key = { it.id }) { a ->
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(CardBg).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(a.message, color = Color.White, fontSize = 14.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                    Action(if (a.active) "Desativar" else "Ativar", Blue) {
+                        scope.launch {
+                            runCatching {
+                                SupabaseProvider.client.postgrest.from("announcements").update(buildJsonObject { put("active", !a.active) }) { filter { eq("id", a.id) } }
+                            }
+                            reload++
+                        }
+                    }
+                    Action("Excluir") {
+                        scope.launch {
+                            runCatching { SupabaseProvider.client.postgrest.from("announcements").delete { filter { eq("id", a.id) } } }
+                            reload++
+                        }
+                    }
+                    Text(if (a.active) "ativo" else "inativo", color = Dim, fontSize = 12.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddonsTab() {
+    val scope = rememberCoroutineScope()
+    var text by remember { mutableStateOf("") }
+    var info by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) { text = runCatching { NexosRemote.config("default_addons") }.getOrNull().orEmpty() }
+    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Addons recomendados: um link de manifest por linha. Cada aparelho recebe cada link uma vez (quem apagar não recebe de novo).", color = Dim, fontSize = 12.sp)
+        OutlinedTextField(value = text, onValueChange = { text = it }, label = { Text("Links dos addons") },
+            modifier = Modifier.fillMaxWidth(), minLines = 4)
+        Action("Salvar", Blue) {
+            scope.launch {
+                runCatching {
+                    SupabaseProvider.client.postgrest.from("app_config").upsert(buildJsonObject {
+                        put("key", "default_addons"); put("value", text.trim())
+                    })
+                }.onSuccess { info = "Salvo. Os aparelhos recebem na próxima abertura." }.onFailure { info = "Falha ao salvar." }
+            }
+        }
+        Msg(info)
+    }
+}
+
+@Composable
+private fun StatsTab() {
+    var s by remember { mutableStateOf<Stats?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        runCatching { SupabaseProvider.client.postgrest.rpc("admin_stats").decodeAs<Stats>() }
+            .onSuccess { s = it }.onFailure { error = "Não foi possível carregar." }
+    }
+    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Msg(error, true)
+        s?.let {
+            listOf("Usuários" to it.users, "Comentários" to it.comments, "Curtidas em títulos" to it.likes,
+                "Favoritos" to it.favorites, "Comentários denunciados" to it.reports, "Banidos" to it.banned).forEach { (k, v) ->
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(CardBg).padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(k, color = Color.White, fontSize = 14.sp)
+                    Text("$v", color = Blue, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AdminsTab() {
+    val scope = rememberCoroutineScope()
+    var email by remember { mutableStateOf("") }
+    var items by remember { mutableStateOf<List<AdminEntry>>(emptyList()) }
+    var info by remember { mutableStateOf<String?>(null) }
+    var isError by remember { mutableStateOf(false) }
+    var reload by remember { mutableStateOf(0) }
+    LaunchedEffect(reload) {
+        runCatching { SupabaseProvider.client.postgrest.rpc("admin_list_admins").decodeList<AdminEntry>() }.onSuccess { items = it }
+    }
+    LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Dar cargo de Admin. A pessoa precisa já ter conta no app. Ela ganha a tag \"Admin\" nos comentários e acesso a este painel (menos a aba Admins).", color = Dim, fontSize = 12.sp)
+                OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text("E-mail da pessoa") },
+                    singleLine = true, modifier = Modifier.fillMaxWidth())
+                Action("Dar cargo de Admin", Blue) {
+                    if (email.isBlank()) return@Action
+                    scope.launch {
+                        runCatching {
+                            SupabaseProvider.client.postgrest.rpc("owner_set_admin", buildJsonObject {
+                                put("p_email", email.trim()); put("p_admin", true)
+                            })
+                        }.onSuccess { info = "Cargo concedido."; isError = false; email = "" }
+                            .onFailure {
+                                isError = true
+                                info = if (it.message?.contains("user_not_found") == true) "Esse e-mail não tem conta no app." else "Não foi possível dar o cargo."
+                            }
+                        reload++
+                    }
+                }
+                Msg(info, isError)
+            }
+        }
+        item { Text("Admins atuais", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
+        if (items.isEmpty()) item { Text("Nenhum admin além de você.", color = Dim, fontSize = 13.sp) }
+        items(items, key = { it.userId }) { a ->
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(CardBg).padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(a.email, color = Color.White, fontSize = 14.sp)
+                Action("Remover cargo") {
+                    scope.launch {
+                        runCatching {
+                            SupabaseProvider.client.postgrest.rpc("owner_set_admin", buildJsonObject {
+                                put("p_email", a.email); put("p_admin", false)
+                            })
+                        }
+                        reload++
+                    }
+                }
+            }
+        }
+    }
+}

@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +30,9 @@ fun NexosIntroOverlay(content: @Composable () -> Unit) {
     var finished by rememberSaveable { mutableStateOf(false) }
     Box(modifier = Modifier.fillMaxSize()) {
         content()
+        com.nuvio.app.features.admin.NexosAnnouncementBanner(
+            modifier = Modifier.align(androidx.compose.ui.Alignment.TopCenter).statusBarsPadding(),
+        )
         AnimatedVisibility(visible = !finished, exit = fadeOut()) {
             val context = LocalContext.current
             Box(

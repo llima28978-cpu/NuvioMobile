@@ -74,6 +74,7 @@ internal data class NexosComment(
     @SerialName("author_name") val authorName: String = "Usuário",
     @SerialName("avatar_url") val avatarUrl: String? = null,
     @SerialName("is_owner") val isOwner: Boolean = false,
+    @SerialName("is_admin") val isAdmin: Boolean = false,
     val body: String,
     @SerialName("age_seconds") val ageSeconds: Long = 0,
     @SerialName("like_count") val likeCount: Int = 0,
@@ -247,6 +248,15 @@ private fun NameLine(c: NexosComment, size: Int = 13) {
                 fontSize = 9.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.background(NexosRed, RoundedCornerShape(6.dp)).padding(horizontal = 5.dp, vertical = 1.dp),
+            )
+        }
+        if (c.isAdmin && !c.isOwner) {
+            Text(
+                "Admin",
+                color = Color.White,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.background(NexosBlue, RoundedCornerShape(6.dp)).padding(horizontal = 5.dp, vertical = 1.dp),
             )
         }
         Text(
