@@ -240,7 +240,9 @@ open class MainActivity : AppCompatActivity() {
 
         setContent {
             CompositionLocalProvider(LocalGalleryPicker provides galleryPicker) {
-                App()
+                NexosIntroOverlay {
+                    App()
+                }
             }
         }
     }

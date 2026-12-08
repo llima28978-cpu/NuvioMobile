@@ -1,0 +1,62 @@
+package com.nuvio.app
+
+import android.net.Uri
+import android.widget.VideoView
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
+
+/**
+ * Tela de abertura estilo Netflix: toca o vídeo uma vez ao abrir o app (o app carrega por baixo).
+ * Toque na tela para pular.
+ */
+@Composable
+fun NexosIntroOverlay(content: @Composable () -> Unit) {
+    var finished by rememberSaveable { mutableStateOf(false) }
+    Box(modifier = Modifier.fillMaxSize()) {
+        content()
+        AnimatedVisibility(visible = !finished, exit = fadeOut()) {
+            val context = LocalContext.current
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) { finished = true },
+            ) {
+                AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = { ctx ->
+                        VideoView(ctx).apply {
+                            setVideoURI(Uri.parse("android.resource://${ctx.packageName}/${R.raw.nexos_abertura}"))
+                            setOnPreparedListener { mp ->
+                                mp.isLooping = false
+                                mp.setVolume(0f, 0f)
+                                start()
+                            }
+                            setOnCompletionListener { finished = true }
+                            setOnErrorListener { _, _, _ -> finished = true; true }
+                        }
+                    },
+                    onRelease = { it.stopPlayback() },
+                )
+            }
+        }
+    }
+}
