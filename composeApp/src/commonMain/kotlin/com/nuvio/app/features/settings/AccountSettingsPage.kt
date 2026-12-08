@@ -140,6 +140,8 @@ private fun AccountSettingsBody(
             }
         }
 
+        NexosChangePasswordCard()
+
         NuvioPrimaryButton(
             text = stringResource(Res.string.settings_account_sign_out),
             onClick = { showSignOutConfirm = true },
@@ -276,5 +278,85 @@ private fun AccountInfoRow(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+    }
+}
+
+
+@Composable
+private fun NexosChangePasswordCard() {
+    val auth by AuthRepository.state.collectAsStateWithLifecycle()
+    val me = auth as? AuthState.Authenticated
+    if (me == null || me.isAnonymous) return
+    val scope = rememberCoroutineScope()
+    var open by remember { mutableStateOf(false) }
+    var pass by remember { mutableStateOf("") }
+    var confirm by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var isError by remember { mutableStateOf(false) }
+
+    NuvioSurfaceCard {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                text = "Redefinir senha",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            if (!open) {
+                Text(
+                    text = "Troque a senha da sua conta.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                NuvioPrimaryButton(text = "Alterar senha", onClick = { open = true; message = null })
+            } else {
+                androidx.compose.material3.OutlinedTextField(
+                    value = pass,
+                    onValueChange = { pass = it },
+                    label = { Text("Nova senha") },
+                    singleLine = true,
+                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                androidx.compose.material3.OutlinedTextField(
+                    value = confirm,
+                    onValueChange = { confirm = it },
+                    label = { Text("Confirmar nova senha") },
+                    singleLine = true,
+                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                NuvioPrimaryButton(
+                    text = if (busy) "Salvando…" else "Salvar nova senha",
+                    onClick = {
+                        if (busy) return@NuvioPrimaryButton
+                        when {
+                            pass.length < 6 -> { message = "A senha precisa ter pelo menos 6 caracteres."; isError = true }
+                            pass != confirm -> { message = "As senhas não são iguais."; isError = true }
+                            else -> {
+                                busy = true
+                                scope.launch {
+                                    val result = AuthRepository.updatePassword(pass)
+                                    busy = false
+                                    if (result.isSuccess) {
+                                        message = "Senha alterada com sucesso."; isError = false
+                                        pass = ""; confirm = ""; open = false
+                                    } else {
+                                        message = "Não foi possível alterar a senha. Tente novamente."; isError = true
+                                    }
+                                }
+                            }
+                        }
+                    },
+                )
+            }
+            message?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (isError) MaterialTheme.colorScheme.error else Color(0xFF6FE3A0),
+                )
+            }
+        }
     }
 }

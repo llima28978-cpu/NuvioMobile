@@ -1,17 +1,32 @@
 package com.nuvio.app.features.comments
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -22,16 +37,23 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import coil3.compose.AsyncImage
 import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthState
 import com.nuvio.app.core.network.SupabaseProvider
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
-import io.github.jan.supabase.postgrest.query.Order
+import io.github.jan.supabase.postgrest.rpc
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -41,31 +63,34 @@ import kotlinx.serialization.json.put
 @Serializable
 internal data class NexosComment(
     val id: String,
+    @SerialName("parent_id") val parentId: String? = null,
     @SerialName("user_id") val userId: String,
     @SerialName("author_name") val authorName: String = "Usuário",
+    @SerialName("avatar_url") val avatarUrl: String? = null,
     @SerialName("is_owner") val isOwner: Boolean = false,
     val body: String,
+    @SerialName("age_seconds") val ageSeconds: Long = 0,
+    @SerialName("like_count") val likeCount: Int = 0,
+    val liked: Boolean = false,
 )
 
 internal object NexosCommentsRepository {
     suspend fun load(type: String, id: String): List<NexosComment> =
-        SupabaseProvider.client.postgrest.from("comments")
-            .select {
-                filter {
-                    eq("content_type", type)
-                    eq("content_id", id)
-                }
-                order("created_at", Order.DESCENDING)
-                limit(100)
-            }
-            .decodeList<NexosComment>()
+        SupabaseProvider.client.postgrest.rpc(
+            "comments_feed",
+            buildJsonObject {
+                put("p_type", type)
+                put("p_id", id)
+            },
+        ).decodeList<NexosComment>()
 
-    suspend fun add(type: String, id: String, body: String) {
+    suspend fun add(type: String, id: String, body: String, parentId: String?) {
         SupabaseProvider.client.postgrest.from("comments").insert(
             buildJsonObject {
                 put("content_type", type)
                 put("content_id", id)
                 put("body", body)
+                if (parentId != null) put("parent_id", parentId)
             },
         )
     }
@@ -75,104 +100,289 @@ internal object NexosCommentsRepository {
             filter { eq("id", commentId) }
         }
     }
+
+    suspend fun setLiked(commentId: String, liked: Boolean, userId: String) {
+        if (liked) {
+            SupabaseProvider.client.postgrest.from("comment_likes").insert(
+                buildJsonObject { put("comment_id", commentId) },
+            )
+        } else {
+            SupabaseProvider.client.postgrest.from("comment_likes").delete {
+                filter {
+                    eq("comment_id", commentId)
+                    eq("user_id", userId)
+                }
+            }
+        }
+    }
 }
 
 private val NexosRed = Color(0xFFE5213B)
 private val NexosBlue = Color(0xFF4D8DFF)
+private val Dim = Color(0xFF8E93A6)
+private const val OWNER_EMAIL = "llima28978@gmail.com"
 
+private fun timeAgo(s: Long): String {
+    val m = s / 60
+    val h = m / 60
+    val d = h / 24
+    return when {
+        s < 60 -> "agora mesmo"
+        m < 60 -> "$m min atrás"
+        h < 24 -> if (h == 1L) "1 hora atrás" else "$h horas atrás"
+        d < 30 -> if (d == 1L) "1 dia atrás" else "$d dias atrás"
+        d < 365 -> if (d / 30 == 1L) "1 mês atrás" else "${d / 30} meses atrás"
+        else -> "${d / 365} ano(s) atrás"
+    }
+}
+
+/** Linha dentro dos detalhes que abre a tela de comentários. */
 @Composable
 fun NexosCommentsSection(
     contentType: String,
     contentId: String,
     modifier: Modifier = Modifier,
 ) {
+    var open by remember(contentId) { mutableStateOf(false) }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color(0x22FFFFFF))
+            .clickable { open = true }
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null, tint = Color.White)
+        Text("Comentários", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+    }
+    if (open) {
+        Dialog(
+            onDismissRequest = { open = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+        ) {
+            CommentsScreen(contentType, contentId, onBack = { open = false })
+        }
+    }
+}
+
+@Composable
+private fun Avatar(url: String?, name: String, size: Int) {
+    Box(
+        modifier = Modifier.size(size.dp).clip(CircleShape).background(NexosBlue.copy(alpha = 0.35f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (!url.isNullOrBlank()) {
+            AsyncImage(
+                model = url,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            Text(
+                name.firstOrNull()?.uppercase() ?: "?",
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                fontSize = (size / 2.2f).sp,
+            )
+        }
+    }
+}
+
+@Composable
+private fun NameLine(c: NexosComment, size: Int = 17) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (c.isOwner) {
+            Text(
+                "Owner",
+                color = Color.White,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.background(NexosRed, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
+            )
+        }
+        Text(
+            c.authorName,
+            color = if (c.isOwner) NexosBlue else Color.White,
+            fontSize = size.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+}
+
+@Composable
+private fun CommentsScreen(contentType: String, contentId: String, onBack: () -> Unit) {
     val auth by AuthRepository.state.collectAsState()
     val me = auth as? AuthState.Authenticated
     val canComment = me != null && !me.isAnonymous
     val scope = rememberCoroutineScope()
-    var comments by remember(contentId) { mutableStateOf<List<NexosComment>>(emptyList()) }
-    var loading by remember(contentId) { mutableStateOf(true) }
-    var error by remember(contentId) { mutableStateOf<String?>(null) }
-    var text by remember(contentId) { mutableStateOf("") }
-    var sending by remember(contentId) { mutableStateOf(false) }
-    var reload by remember(contentId) { mutableStateOf(0) }
+    var all by remember { mutableStateOf<List<NexosComment>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var text by remember { mutableStateOf("") }
+    var replyTo by remember { mutableStateOf<NexosComment?>(null) }
+    var sending by remember { mutableStateOf(false) }
+    var reload by remember { mutableStateOf(0) }
 
-    LaunchedEffect(contentId, reload, canComment) {
-        loading = true
+    LaunchedEffect(reload) {
         runCatching { NexosCommentsRepository.load(contentType, contentId) }
-            .onSuccess { comments = it; error = null }
+            .onSuccess { all = it; error = null }
             .onFailure { error = "Não foi possível carregar os comentários." }
         loading = false
     }
 
-    Column(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Comentários", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        if (canComment) {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { if (it.length <= 1000) text = it },
-                placeholder = { Text("Escreva um comentário…") },
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 2,
+    val top = all.filter { it.parentId == null }
+    val repliesByParent = all.filter { it.parentId != null }.groupBy { it.parentId }.mapValues { (_, v) -> v.reversed() }
+    val iAmOwner = me?.email.equals(OWNER_EMAIL, ignoreCase = true)
+
+    Column(modifier = Modifier.fillMaxSize().background(Color(0xFF070B18)).statusBarsPadding().navigationBarsPadding()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "Voltar",
+                tint = Color.White,
+                modifier = Modifier.size(28.dp).clickable { onBack() },
             )
-            Button(
-                enabled = !sending && text.isNotBlank(),
-                onClick = {
-                    sending = true
-                    scope.launch {
-                        runCatching { NexosCommentsRepository.add(contentType, contentId, text) }
-                            .onSuccess { text = ""; reload++ }
-                            .onFailure { error = "Não foi possível enviar o comentário." }
-                        sending = false
-                    }
-                },
-                colors = ButtonDefaults.buttonColors(containerColor = NexosRed),
-            ) { Text(if (sending) "Enviando…" else "Comentar", color = Color.White) }
-        } else {
-            Text("Entre com sua conta para comentar.", color = Color(0xFF9AA0B5), fontSize = 14.sp)
+            Text("Comentários", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
         }
-        error?.let { Text(it, color = Color(0xFFFF6B77), fontSize = 13.sp) }
-        if (!loading && comments.isEmpty() && error == null) {
-            Text("Seja o primeiro a comentar.", color = Color(0xFF9AA0B5), fontSize = 14.sp)
-        }
-        comments.forEach { c ->
-            Column(
-                modifier = Modifier.fillMaxWidth()
-                    .background(Color(0x22FFFFFF), RoundedCornerShape(12.dp))
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        c.authorName,
-                        color = if (c.isOwner) NexosBlue else Color.White,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                    )
-                    if (c.isOwner) {
-                        Text(
-                            "Owner",
-                            color = Color.White,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier
-                                .background(NexosRed, RoundedCornerShape(6.dp))
-                                .padding(horizontal = 6.dp, vertical = 2.dp),
-                        )
-                    }
-                }
-                Text(c.body, color = Color(0xFFE6E8F0), fontSize = 14.sp)
-                val mine = me?.userId == c.userId
-                val iAmOwner = me?.email.equals("llima28978@gmail.com", ignoreCase = true)
-                if (mine || iAmOwner) {
-                    TextButton(onClick = {
-                        scope.launch {
-                            runCatching { NexosCommentsRepository.delete(c.id) }
-                            reload++
+
+        LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(26.dp)) {
+            if (error != null) item { Text(error.orEmpty(), color = Color(0xFFFF6B77), fontSize = 14.sp) }
+            if (!loading && top.isEmpty() && error == null) item { Text("Seja o primeiro a comentar.", color = Dim, fontSize = 15.sp) }
+            items(top, key = { it.id }) { c ->
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Avatar(c.avatarUrl, c.authorName, 54)
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        NameLine(c)
+                        Text(c.body, color = Color(0xFFEDEFF7), fontSize = 17.sp)
+                        Text(timeAgo(c.ageSeconds), color = Dim, fontSize = 14.sp)
+                        repliesByParent[c.id].orEmpty().forEach { r ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF1A1E2E)).padding(12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.Top,
+                            ) {
+                                Avatar(r.avatarUrl, r.authorName, 36)
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    NameLine(r, 14)
+                                    Text(r.body, color = Color(0xFFEDEFF7), fontSize = 15.sp)
+                                }
+                            }
                         }
-                    }) { Text("Apagar", color = NexosRed, fontSize = 12.sp) }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.clickable(enabled = canComment) {
+                                    val uid = me?.userId ?: return@clickable
+                                    val newLiked = !c.liked
+                                    all = all.map {
+                                        if (it.id == c.id) it.copy(liked = newLiked, likeCount = (it.likeCount + if (newLiked) 1 else -1).coerceAtLeast(0)) else it
+                                    }
+                                    scope.launch {
+                                        runCatching { NexosCommentsRepository.setLiked(c.id, newLiked, uid) }
+                                            .onFailure { reload++ }
+                                    }
+                                },
+                            ) {
+                                Icon(
+                                    if (c.liked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                                    contentDescription = "Curtir",
+                                    tint = if (c.liked) NexosRed else Color.White,
+                                    modifier = Modifier.size(28.dp),
+                                )
+                                Text("${c.likeCount}", color = Dim, fontSize = 16.sp)
+                            }
+                            if (canComment) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.clickable { replyTo = c },
+                                ) {
+                                    Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp))
+                                    Text("Responder", color = Dim, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                                }
+                            }
+                            if (me?.userId == c.userId || iAmOwner) {
+                                Text(
+                                    "Apagar",
+                                    color = NexosRed,
+                                    fontSize = 14.sp,
+                                    modifier = Modifier.clickable {
+                                        scope.launch {
+                                            runCatching { NexosCommentsRepository.delete(c.id) }
+                                            reload++
+                                        }
+                                    },
+                                )
+                            }
+                        }
+                    }
                 }
             }
+        }
+
+        if (canComment) {
+            replyTo?.let {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text("Respondendo a ${it.authorName}", color = Dim, fontSize = 13.sp)
+                    Text("Cancelar", color = NexosRed, fontSize = 13.sp, modifier = Modifier.clickable { replyTo = null })
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Avatar(me?.avatarUrl, me?.displayName ?: me?.email.orEmpty(), 48)
+                Row(
+                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(28.dp)).background(Color(0xFF12172A)).padding(start = 18.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        if (text.isEmpty()) Text("Adicione um comentário…", color = Dim, fontSize = 17.sp)
+                        BasicTextField(
+                            value = text,
+                            onValueChange = { if (it.length <= 1000) text = it },
+                            textStyle = TextStyle(color = Color.White, fontSize = 17.sp),
+                            cursorBrush = SolidColor(Color.White),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    Icon(
+                        Icons.AutoMirrored.Filled.Send,
+                        contentDescription = "Enviar",
+                        tint = if (text.isBlank() || sending) Dim else NexosRed,
+                        modifier = Modifier.size(28.dp).clickable(enabled = text.isNotBlank() && !sending) {
+                            sending = true
+                            val parent = replyTo?.let { it.parentId ?: it.id }
+                            scope.launch {
+                                runCatching { NexosCommentsRepository.add(contentType, contentId, text, parent) }
+                                    .onSuccess { text = ""; replyTo = null; reload++ }
+                                    .onFailure { error = "Não foi possível enviar o comentário." }
+                                sending = false
+                            }
+                        },
+                    )
+                }
+            }
+        } else {
+            Text(
+                "Entre com sua conta para comentar.",
+                color = Dim,
+                fontSize = 14.sp,
+                modifier = Modifier.padding(16.dp),
+            )
         }
     }
 }
