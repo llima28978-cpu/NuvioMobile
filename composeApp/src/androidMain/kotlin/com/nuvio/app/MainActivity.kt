@@ -119,25 +119,40 @@ open class MainActivity : AppCompatActivity() {
                     } else bytes
                     target.writeBytes(jpeg)
                     val local = "file://" + target.absolutePath
-                    val userId = (com.nuvio.app.core.auth.AuthRepository.state.value as? com.nuvio.app.core.auth.AuthState.Authenticated)
-                        ?.takeIf { !it.isAnonymous }?.userId
-                    if (userId == null) {
-                        local
-                    } else {
-                        runCatching {
-                            val bucket = com.nuvio.app.core.network.SupabaseProvider.client.storage.from("avatars")
-                            val path = "$userId/avatar_${System.currentTimeMillis()}.jpg"
-                            bucket.upload(path, jpeg) { upsert = true }
-                            bucket.publicUrl(path)
-                        }.getOrDefault(local)
-                    }
+                    uploadAvatarBytes(jpeg) ?: local
                 }.getOrNull()
             }
             callback?.invoke(saved)
         }
         return@registerForActivityResult
     }
+    private suspend fun uploadAvatarBytes(jpeg: ByteArray): String? {
+        val userId = (com.nuvio.app.core.auth.AuthRepository.state.value as? com.nuvio.app.core.auth.AuthState.Authenticated)
+            ?.takeIf { !it.isAnonymous }?.userId ?: return null
+        return runCatching {
+            val bucket = com.nuvio.app.core.network.SupabaseProvider.client.storage.from("avatars")
+            val path = "$userId/avatar_${System.currentTimeMillis()}.jpg"
+            bucket.upload(path, jpeg) {
+                upsert = true
+                contentType = io.ktor.http.ContentType.Image.JPEG
+            }
+            bucket.publicUrl(path)
+        }.onFailure { android.util.Log.e("NexosAvatar", "upload falhou", it) }.getOrNull()
+    }
+
     private val galleryPicker = object : GalleryPicker {
+        override fun upload(fileUrl: String, onResult: (String?) -> Unit) {
+            lifecycleScope.launch {
+                val url = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val bytes = File(fileUrl.removePrefix("file://")).readBytes()
+                        uploadAvatarBytes(bytes)
+                    }.getOrNull()
+                }
+                onResult(url)
+            }
+        }
+
         override fun pick(onResult: (String?) -> Unit) {
             galleryCallback = onResult
             galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))

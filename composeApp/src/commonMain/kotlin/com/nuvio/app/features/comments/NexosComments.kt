@@ -261,8 +261,37 @@ private fun CommentsScreen(contentType: String, contentId: String, onBack: () ->
     val top = all.filter { it.parentId == null }
     val repliesByParent = all.filter { it.parentId != null }.groupBy { it.parentId }.mapValues { (_, v) -> v.reversed() }
     val profileState by com.nuvio.app.features.profiles.ProfileRepository.state.collectAsState()
-    val myAvatar = profileState.activeProfile?.avatarUrl?.takeIf { it.startsWith("https://") } ?: me?.avatarUrl
+    val picker = com.nuvio.app.features.profiles.LocalGalleryPicker.current
+    var uploadedAvatar by remember { mutableStateOf<String?>(null) }
+    val profileAvatar = profileState.activeProfile?.avatarUrl
+    LaunchedEffect(profileAvatar) {
+        if (profileAvatar != null && profileAvatar.startsWith("file://") && uploadedAvatar == null) {
+            picker?.upload(profileAvatar) { uploadedAvatar = it }
+        }
+    }
+    var deleteTarget by remember { mutableStateOf<NexosComment?>(null) }
+    val myAvatar = profileAvatar?.takeIf { it.startsWith("https://") } ?: uploadedAvatar ?: me?.avatarUrl
     val iAmOwner = me?.email.equals(OWNER_EMAIL, ignoreCase = true)
+
+    deleteTarget?.let { target ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            title = { Text("Excluir comentário") },
+            text = { Text("Tem certeza que deseja excluir este comentário?") },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    deleteTarget = null
+                    scope.launch {
+                        runCatching { NexosCommentsRepository.delete(target.id) }
+                        reload++
+                    }
+                }) { Text("Excluir", color = NexosRed) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { deleteTarget = null }) { Text("Cancelar") }
+            },
+        )
+    }
 
     Column(modifier = Modifier.fillMaxSize().background(Color(0xFF070B18)).statusBarsPadding().navigationBarsPadding()) {
         Row(
@@ -341,12 +370,7 @@ private fun CommentsScreen(contentType: String, contentId: String, onBack: () ->
                                     "Apagar",
                                     color = NexosRed,
                                     fontSize = 14.sp,
-                                    modifier = Modifier.clickable {
-                                        scope.launch {
-                                            runCatching { NexosCommentsRepository.delete(c.id) }
-                                            reload++
-                                        }
-                                    },
+                                    modifier = Modifier.clickable { deleteTarget = c },
                                 )
                             }
                         }
