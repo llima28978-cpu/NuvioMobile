@@ -100,17 +100,7 @@ internal fun LazyListScope.aboutSettingsContent(
     settingsFooterContent(isTablet)
 }
 
+@Suppress("UNUSED_PARAMETER")
 internal fun LazyListScope.settingsFooterContent(isTablet: Boolean) {
-    item {
-        androidx.compose.foundation.layout.Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = if (isTablet) 20.dp else 16.dp),
-        ) {
-            MemberBrandWordmark(
-                height = if (isTablet) 30.dp else 26.dp,
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-            )
-        }
-    }
+    // Rodapé com a mini logo removido (pedido do dono).
 }
