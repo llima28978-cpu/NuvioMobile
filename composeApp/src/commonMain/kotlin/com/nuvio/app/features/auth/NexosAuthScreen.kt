@@ -273,18 +273,6 @@ fun NexosAuthScreen(modifier: Modifier = Modifier) {
                     Text(info.orEmpty(), color = Color(0xFF6FE3A0), fontSize = 14.sp)
                 }
 
-                if (mode == AuthMode.Login) {
-                    Text(
-                        "Esqueceu sua senha?",
-                        color = Color(0xFF7FA6FF),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier
-                            .align(Alignment.End)
-                            .clickable(enabled = !loading) { switchMode(AuthMode.Forgot) },
-                    )
-                }
-
                 GradientButton(
                     text = when (mode) {
                         AuthMode.Login -> "Entrar"
