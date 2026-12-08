@@ -1,7 +1,9 @@
 package com.nuvio.app.features.comments
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +26,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -40,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -94,6 +100,20 @@ internal object NexosCommentsRepository {
                 if (avatarUrl != null) put("avatar_url", avatarUrl)
                 if (!authorName.isNullOrBlank()) put("author_name", authorName)
             },
+        )
+    }
+
+    suspend fun updateBody(commentId: String, body: String) {
+        SupabaseProvider.client.postgrest.from("comments").update(
+            buildJsonObject { put("body", body) },
+        ) {
+            filter { eq("id", commentId) }
+        }
+    }
+
+    suspend fun report(commentId: String) {
+        SupabaseProvider.client.postgrest.from("comment_reports").insert(
+            buildJsonObject { put("comment_id", commentId) },
         )
     }
 
@@ -238,6 +258,7 @@ private fun NameLine(c: NexosComment, size: Int = 17) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun CommentsScreen(contentType: String, contentId: String, onBack: () -> Unit) {
     val auth by AuthRepository.state.collectAsState()
@@ -289,28 +310,51 @@ private fun CommentsScreen(contentType: String, contentId: String, onBack: () ->
             }
         }
     }
-    var deleteTarget by remember { mutableStateOf<NexosComment?>(null) }
+    var actionTarget by remember { mutableStateOf<NexosComment?>(null) }
+    var editTarget by remember { mutableStateOf<NexosComment?>(null) }
+    var info by remember { mutableStateOf<String?>(null) }
     val myAvatar = profileAvatar?.takeIf { it.startsWith("https://") } ?: uploadedAvatar ?: me?.avatarUrl
     val iAmOwner = me?.email.equals(OWNER_EMAIL, ignoreCase = true)
 
-    deleteTarget?.let { target ->
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { deleteTarget = null },
-            title = { Text("Excluir comentário") },
-            text = { Text("Tem certeza que deseja excluir este comentário?") },
-            confirmButton = {
-                androidx.compose.material3.TextButton(onClick = {
-                    deleteTarget = null
-                    scope.launch {
-                        runCatching { NexosCommentsRepository.delete(target.id) }
-                        reload++
+    actionTarget?.let { target ->
+        val mine = me?.userId == target.userId
+        androidx.compose.material3.ModalBottomSheet(
+            onDismissRequest = { actionTarget = null },
+            containerColor = Color(0xFF1A1A1A),
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text("Ações do comentário", color = Color(0xFFE6E6E6), fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+                if (mine) {
+                    SheetAction(Icons.Outlined.Edit, "Editar", false) {
+                        actionTarget = null
+                        editTarget = target
+                        replyTo = null
+                        text = target.body
                     }
-                }) { Text("Excluir", color = NexosRed) }
-            },
-            dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { deleteTarget = null }) { Text("Cancelar") }
-            },
-        )
+                } else if (canComment) {
+                    SheetAction(Icons.Outlined.Flag, "Reportar", false) {
+                        actionTarget = null
+                        scope.launch {
+                            runCatching { NexosCommentsRepository.report(target.id) }
+                                .onSuccess { info = "Denúncia enviada. Obrigado!" }
+                                .onFailure { info = "Você já denunciou este comentário." }
+                        }
+                    }
+                }
+                if (mine || iAmOwner) {
+                    SheetAction(Icons.Outlined.Delete, "Excluir", true) {
+                        actionTarget = null
+                        scope.launch {
+                            runCatching { NexosCommentsRepository.delete(target.id) }
+                            reload++
+                        }
+                    }
+                }
+            }
+        }
     }
 
     Column(modifier = Modifier.fillMaxSize().background(Color(0xFF070B18)).statusBarsPadding().navigationBarsPadding()) {
@@ -329,12 +373,16 @@ private fun CommentsScreen(contentType: String, contentId: String, onBack: () ->
         }
 
         LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(26.dp)) {
+            if (info != null) item { Text(info.orEmpty(), color = Color(0xFF6FE3A0), fontSize = 14.sp) }
             if (error != null) item { Text(error.orEmpty(), color = Color(0xFFFF6B77), fontSize = 14.sp) }
             if (!loading && top.isEmpty() && error == null) item { Text("Seja o primeiro a comentar.", color = Dim, fontSize = 15.sp) }
             items(top, key = { it.id }) { c ->
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     Avatar(c.avatarUrl, c.authorName, 54)
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(
+                        modifier = Modifier.weight(1f).combinedClickable(onClick = {}, onLongClick = { actionTarget = c }),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
                         NameLine(c)
                         Text(c.body, color = Color(0xFFEDEFF7), fontSize = 17.sp)
                         Text(timeAgo(c.ageSeconds), color = Dim, fontSize = 14.sp)
@@ -385,14 +433,6 @@ private fun CommentsScreen(contentType: String, contentId: String, onBack: () ->
                                     Text("Responder", color = Dim, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                                 }
                             }
-                            if (me?.userId == c.userId || iAmOwner) {
-                                Text(
-                                    "Apagar",
-                                    color = NexosRed,
-                                    fontSize = 14.sp,
-                                    modifier = Modifier.clickable { deleteTarget = c },
-                                )
-                            }
                         }
                     }
                 }
@@ -400,6 +440,15 @@ private fun CommentsScreen(contentType: String, contentId: String, onBack: () ->
         }
 
         if (canComment) {
+            editTarget?.let {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text("Editando comentário", color = Dim, fontSize = 13.sp)
+                    Text("Cancelar", color = NexosRed, fontSize = 13.sp, modifier = Modifier.clickable { editTarget = null; text = "" })
+                }
+            }
             replyTo?.let {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
@@ -436,10 +485,17 @@ private fun CommentsScreen(contentType: String, contentId: String, onBack: () ->
                         modifier = Modifier.size(28.dp).clickable(enabled = text.isNotBlank() && !sending) {
                             sending = true
                             val parent = replyTo?.let { it.parentId ?: it.id }
+                            val editing = editTarget
                             scope.launch {
-                                runCatching { NexosCommentsRepository.add(contentType, contentId, text, parent, myAvatar, profileState.activeProfile?.name) }
-                                    .onSuccess { text = ""; replyTo = null; reload++ }
-                                    .onFailure { error = "Não foi possível enviar o comentário." }
+                                if (editing != null) {
+                                    runCatching { NexosCommentsRepository.updateBody(editing.id, text.trim()) }
+                                        .onSuccess { text = ""; editTarget = null; reload++ }
+                                        .onFailure { error = "Não foi possível editar o comentário." }
+                                } else {
+                                    runCatching { NexosCommentsRepository.add(contentType, contentId, text, parent, myAvatar, profileState.activeProfile?.name) }
+                                        .onSuccess { text = ""; replyTo = null; reload++ }
+                                        .onFailure { error = "Não foi possível enviar o comentário." }
+                                }
                                 sending = false
                             }
                         },
@@ -454,5 +510,22 @@ private fun CommentsScreen(contentType: String, contentId: String, onBack: () ->
                 modifier = Modifier.padding(16.dp),
             )
         }
+    }
+}
+
+@Composable
+private fun SheetAction(icon: ImageVector, label: String, destructive: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(if (destructive) Color(0xFF3A2220) else Color(0xFF1F1F1F))
+            .clickable { onClick() }
+            .padding(horizontal = 24.dp, vertical = 22.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(24.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = if (destructive) Color(0xFFFFB4AB) else Color(0xFFBDBDBD), modifier = Modifier.size(30.dp))
+        Text(label, color = if (destructive) Color(0xFFFFB4AB) else Color(0xFFE6E6E6), fontSize = 22.sp, fontWeight = FontWeight.Medium)
     }
 }

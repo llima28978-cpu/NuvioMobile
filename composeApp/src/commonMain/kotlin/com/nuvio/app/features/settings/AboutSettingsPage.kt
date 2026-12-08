@@ -111,20 +111,6 @@ internal fun LazyListScope.settingsFooterContent(isTablet: Boolean) {
                 height = if (isTablet) 30.dp else 26.dp,
                 modifier = Modifier.align(Alignment.CenterHorizontally),
             )
-            androidx.compose.foundation.layout.Spacer(
-                modifier = Modifier.height(if (isTablet) 10.dp else 8.dp),
-            )
-            Text(
-                text = stringResource(
-                    Res.string.compose_about_version_format,
-                    AppVersionConfig.VERSION_NAME,
-                    AppVersionConfig.VERSION_CODE,
-                ),
-                modifier = Modifier.fillMaxWidth(),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
         }
     }
 }
