@@ -238,7 +238,7 @@ private fun Avatar(url: String?, name: String, size: Int) {
 }
 
 @Composable
-private fun NameLine(c: NexosComment, size: Int = 17) {
+private fun NameLine(c: NexosComment, size: Int = 13) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (c.isOwner) {
             Text(
@@ -246,7 +246,7 @@ private fun NameLine(c: NexosComment, size: Int = 17) {
                 color = Color.White,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.background(NexosRed, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
+                modifier = Modifier.background(NexosRed, RoundedCornerShape(6.dp)).padding(horizontal = 5.dp, vertical = 1.dp),
             )
         }
         Text(
@@ -326,7 +326,7 @@ private fun CommentsScreen(contentType: String, contentId: String, onBack: () ->
                 modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text("Ações do comentário", color = Color(0xFFE6E6E6), fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+                Text("Ações do comentário", color = Color(0xFFE6E6E6), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                 if (mine) {
                     SheetAction(Icons.Outlined.Edit, "Editar", false) {
                         actionTarget = null
@@ -361,45 +361,45 @@ private fun CommentsScreen(contentType: String, contentId: String, onBack: () ->
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(20.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Icon(
                 Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = "Voltar",
                 tint = Color.White,
-                modifier = Modifier.size(28.dp).clickable { onBack() },
+                modifier = Modifier.size(22.dp).clickable { onBack() },
             )
-            Text("Comentários", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+            Text("Comentários", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         }
 
-        LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(26.dp)) {
+        LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (info != null) item { Text(info.orEmpty(), color = Color(0xFF6FE3A0), fontSize = 14.sp) }
             if (error != null) item { Text(error.orEmpty(), color = Color(0xFFFF6B77), fontSize = 14.sp) }
             if (!loading && top.isEmpty() && error == null) item { Text("Seja o primeiro a comentar.", color = Dim, fontSize = 15.sp) }
             items(top, key = { it.id }) { c ->
-                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Avatar(c.avatarUrl, c.authorName, 54)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Avatar(c.avatarUrl, c.authorName, 34)
                     Column(
                         modifier = Modifier.weight(1f).combinedClickable(onClick = {}, onLongClick = { actionTarget = c }),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
                     ) {
                         NameLine(c)
-                        Text(c.body, color = Color(0xFFEDEFF7), fontSize = 17.sp)
-                        Text(timeAgo(c.ageSeconds), color = Dim, fontSize = 14.sp)
+                        Text(c.body, color = Color(0xFFEDEFF7), fontSize = 13.sp)
+                        Text(timeAgo(c.ageSeconds), color = Dim, fontSize = 10.sp)
                         repliesByParent[c.id].orEmpty().forEach { r ->
                             Row(
                                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF1A1E2E)).padding(12.dp),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 verticalAlignment = Alignment.Top,
                             ) {
-                                Avatar(r.avatarUrl, r.authorName, 36)
+                                Avatar(r.avatarUrl, r.authorName, 26)
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    NameLine(r, 14)
-                                    Text(r.body, color = Color(0xFFEDEFF7), fontSize = 15.sp)
+                                    NameLine(r, 12)
+                                    Text(r.body, color = Color(0xFFEDEFF7), fontSize = 12.sp)
                                 }
                             }
                         }
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -419,9 +419,9 @@ private fun CommentsScreen(contentType: String, contentId: String, onBack: () ->
                                     if (c.liked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                                     contentDescription = "Curtir",
                                     tint = if (c.liked) NexosRed else Color.White,
-                                    modifier = Modifier.size(28.dp),
+                                    modifier = Modifier.size(16.dp),
                                 )
-                                Text("${c.likeCount}", color = Dim, fontSize = 16.sp)
+                                Text("${c.likeCount}", color = Dim, fontSize = 11.sp)
                             }
                             if (canComment) {
                                 Row(
@@ -429,8 +429,8 @@ private fun CommentsScreen(contentType: String, contentId: String, onBack: () ->
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     modifier = Modifier.clickable { replyTo = c },
                                 ) {
-                                    Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp))
-                                    Text("Responder", color = Dim, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                                    Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
+                                    Text("Responder", color = Dim, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                                 }
                             }
                         }
@@ -463,17 +463,17 @@ private fun CommentsScreen(contentType: String, contentId: String, onBack: () ->
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Avatar(myAvatar, me?.displayName ?: me?.email.orEmpty(), 48)
+                Avatar(myAvatar, me?.displayName ?: me?.email.orEmpty(), 32)
                 Row(
-                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(28.dp)).background(Color(0xFF12172A)).padding(start = 18.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(Color(0xFF12172A)).padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(modifier = Modifier.weight(1f)) {
-                        if (text.isEmpty()) Text("Adicione um comentário…", color = Dim, fontSize = 17.sp)
+                        if (text.isEmpty()) Text("Adicione um comentário…", color = Dim, fontSize = 13.sp)
                         BasicTextField(
                             value = text,
                             onValueChange = { if (it.length <= 1000) text = it },
-                            textStyle = TextStyle(color = Color.White, fontSize = 17.sp),
+                            textStyle = TextStyle(color = Color.White, fontSize = 13.sp),
                             cursorBrush = SolidColor(Color.White),
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -482,7 +482,7 @@ private fun CommentsScreen(contentType: String, contentId: String, onBack: () ->
                         Icons.AutoMirrored.Filled.Send,
                         contentDescription = "Enviar",
                         tint = if (text.isBlank() || sending) Dim else NexosRed,
-                        modifier = Modifier.size(28.dp).clickable(enabled = text.isNotBlank() && !sending) {
+                        modifier = Modifier.size(20.dp).clickable(enabled = text.isNotBlank() && !sending) {
                             sending = true
                             val parent = replyTo?.let { it.parentId ?: it.id }
                             val editing = editTarget
@@ -518,14 +518,14 @@ private fun SheetAction(icon: ImageVector, label: String, destructive: Boolean, 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(if (destructive) Color(0xFF3A2220) else Color(0xFF1F1F1F))
             .clickable { onClick() }
-            .padding(horizontal = 24.dp, vertical = 22.dp),
+            .padding(horizontal = 18.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(24.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Icon(icon, contentDescription = null, tint = if (destructive) Color(0xFFFFB4AB) else Color(0xFFBDBDBD), modifier = Modifier.size(30.dp))
-        Text(label, color = if (destructive) Color(0xFFFFB4AB) else Color(0xFFE6E6E6), fontSize = 22.sp, fontWeight = FontWeight.Medium)
+        Icon(icon, contentDescription = null, tint = if (destructive) Color(0xFFFFB4AB) else Color(0xFFBDBDBD), modifier = Modifier.size(20.dp))
+        Text(label, color = if (destructive) Color(0xFFFFB4AB) else Color(0xFFE6E6E6), fontSize = 15.sp, fontWeight = FontWeight.Medium)
     }
 }

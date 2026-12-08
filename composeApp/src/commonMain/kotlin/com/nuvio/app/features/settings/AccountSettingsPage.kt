@@ -141,6 +141,7 @@ private fun AccountSettingsBody(
         }
 
         NexosChangePasswordCard()
+        com.nuvio.app.features.comments.NexosReportsEntry()
 
         NuvioPrimaryButton(
             text = stringResource(Res.string.settings_account_sign_out),

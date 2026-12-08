@@ -197,7 +197,7 @@ fun NexosAuthScreen(modifier: Modifier = Modifier) {
             Image(
                 painter = painterResource(Res.drawable.nexos_auth_logo),
                 contentDescription = "NEXOS STREM",
-                modifier = Modifier.size(150.dp),
+                modifier = Modifier.size(96.dp),
             )
             Text(
                 text = "NEXOS STREM",
@@ -343,7 +343,7 @@ fun NexosResetPasswordScreen(modifier: Modifier = Modifier) {
             Image(
                 painter = painterResource(Res.drawable.nexos_auth_logo),
                 contentDescription = "NEXOS STREM",
-                modifier = Modifier.size(110.dp).align(Alignment.CenterHorizontally),
+                modifier = Modifier.size(80.dp).align(Alignment.CenterHorizontally),
             )
             Text("Criar nova senha", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             AuthField(
