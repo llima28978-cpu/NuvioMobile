@@ -1321,6 +1321,13 @@ fun MetaDetailsScreen(
                                         animatedVisibilityScope = animatedVisibilityScope,
                                     )
 
+                                    item(key = "nexos-comments") {
+                                        com.nuvio.app.features.comments.NexosCommentsSection(
+                                            contentType = meta.type,
+                                            contentId = meta.id,
+                                        )
+                                    }
+
                                     item(key = "detail-bottom-spacer") {
                                         Spacer(modifier = Modifier.height(nuvioSafeBottomPadding(32.dp)))
                                     }
