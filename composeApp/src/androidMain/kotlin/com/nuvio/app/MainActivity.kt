@@ -242,8 +242,8 @@ open class MainActivity : AppCompatActivity() {
             // Retorno do login com Google ou do link de recuperação de senha (Supabase Auth).
             SupabaseProvider.client.handleDeeplinks(
                 Intent(Intent.ACTION_VIEW, android.net.Uri.parse(appUrl)),
-            ) { session ->
-                if (session.type == "recovery") AuthRepository.markRecovery()
+            ) {
+                if (appUrl.contains("type=recovery")) AuthRepository.markRecovery()
             }
             return
         }
