@@ -16,7 +16,7 @@ internal fun LazyListScope.settingsRootContent(
     onWatchPartyClick: (() -> Unit)? = null,
     category: SettingsCategory? = null,
 ) {
-    SettingsCategory.entries.filter { category == null || it == category }.forEach { group ->
+    SettingsCategory.entries.filter { it != SettingsCategory.Look && (category == null || it == category) }.forEach { group ->
         item(key = group.name) {
             SettingsGroup(isTablet = isTablet) {
                 when (group) {
@@ -37,32 +37,8 @@ internal fun LazyListScope.settingsRootContent(
                                 onClick = onSwitchProfileClick,
                             )
                         }
-                        if (onWatchPartyClick != null) {
-                            SettingsGroupDivider(isTablet = isTablet)
-                            SettingsNavigationRow(
-                                title = stringResource(Res.string.party_title),
-                                description = stringResource(Res.string.party_settings_description),
-                                icon = Icons.Rounded.Groups,
-                                isTablet = isTablet,
-                                onClick = onWatchPartyClick,
-                            )
-                        }
                     }
-                    SettingsCategory.Look -> {
-                        SettingsPageRow(
-                            page = SettingsPage.Appearance,
-                            description = Res.string.settings_appearance_description,
-                            isTablet = isTablet,
-                            onPageClick = onPageClick,
-                        )
-                        SettingsGroupDivider(isTablet = isTablet)
-                        SettingsPageRow(
-                            page = SettingsPage.Layout,
-                            description = Res.string.compose_settings_root_layout_description,
-                            isTablet = isTablet,
-                            onPageClick = onPageClick,
-                        )
-                    }
+                    SettingsCategory.Look -> Unit
                     SettingsCategory.Watch -> {
                         SettingsPageRow(
                             page = SettingsPage.ContentDiscovery,

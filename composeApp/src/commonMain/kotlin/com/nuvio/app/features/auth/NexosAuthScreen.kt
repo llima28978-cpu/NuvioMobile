@@ -154,16 +154,6 @@ fun NexosAuthScreen(modifier: Modifier = Modifier) {
         }
     }
 
-    fun google() {
-        error = null
-        info = null
-        loading = true
-        scope.launch {
-            AuthRepository.signInWithGoogle().onFailure { error = AuthRepository.friendlyError(it) }
-            loading = false
-        }
-    }
-
     val glow = rememberInfiniteTransition(label = "glow")
     val glowAlpha by glow.animateFloat(
         initialValue = 0.55f,
@@ -304,15 +294,6 @@ fun NexosAuthScreen(modifier: Modifier = Modifier) {
                     loading = loading,
                     onClick = ::submit,
                 )
-
-                if (mode != AuthMode.Forgot) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Box(Modifier.weight(1f).height(1.dp).background(NexosFieldBorder))
-                        Text("ou", color = NexosTextDim, fontSize = 13.sp)
-                        Box(Modifier.weight(1f).height(1.dp).background(NexosFieldBorder))
-                    }
-                    GoogleButton(enabled = !loading, onClick = ::google)
-                }
 
                 Text(
                     text = when (mode) {
