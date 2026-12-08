@@ -1197,6 +1197,8 @@ fun MetaDetailsScreen(
                                                             onWatchedClick = toggleWatched,
                                                             onSaveClick = toggleSaved,
                                                             onSaveLongClick = openLibraryListPicker,
+                                                            commentsContentType = meta.type,
+                                                            commentsContentId = meta.id,
                                                         )
                                                     }
                                                 } else {
@@ -1320,13 +1322,6 @@ fun MetaDetailsScreen(
                                         sharedTransitionScope = sharedTransitionScope,
                                         animatedVisibilityScope = animatedVisibilityScope,
                                     )
-
-                                    item(key = "nexos-comments") {
-                                        com.nuvio.app.features.comments.NexosCommentsSection(
-                                            contentType = meta.type,
-                                            contentId = meta.id,
-                                        )
-                                    }
 
                                     item(key = "detail-bottom-spacer") {
                                         Spacer(modifier = Modifier.height(nuvioSafeBottomPadding(32.dp)))
@@ -2380,6 +2375,8 @@ private fun ConfiguredMetaSections(
                     onWatchedClick = onWatchedClick,
                     onSaveClick = onSaveClick,
                     onSaveLongClick = onSaveLongClick,
+                    commentsContentType = meta.type,
+                    commentsContentId = meta.id,
                 )
             }
             MetaScreenSectionKey.OVERVIEW -> {

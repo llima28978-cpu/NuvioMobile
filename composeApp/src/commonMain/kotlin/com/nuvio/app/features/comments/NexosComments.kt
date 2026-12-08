@@ -84,13 +84,14 @@ internal object NexosCommentsRepository {
             },
         ).decodeList<NexosComment>()
 
-    suspend fun add(type: String, id: String, body: String, parentId: String?) {
+    suspend fun add(type: String, id: String, body: String, parentId: String?, avatarUrl: String?) {
         SupabaseProvider.client.postgrest.from("comments").insert(
             buildJsonObject {
                 put("content_type", type)
                 put("content_id", id)
                 put("body", body)
                 if (parentId != null) put("parent_id", parentId)
+                if (avatarUrl != null) put("avatar_url", avatarUrl)
             },
         )
     }
@@ -136,7 +137,7 @@ private fun timeAgo(s: Long): String {
     }
 }
 
-/** Linha dentro dos detalhes que abre a tela de comentários. */
+/** Botão "Comentários" (ícone com contador) que abre a tela de comentários. */
 @Composable
 fun NexosCommentsSection(
     contentType: String,
@@ -144,19 +145,42 @@ fun NexosCommentsSection(
     modifier: Modifier = Modifier,
 ) {
     var open by remember(contentId) { mutableStateOf(false) }
-    Row(
+    var count by remember(contentId) { mutableStateOf(0) }
+    LaunchedEffect(contentId, open) {
+        if (!open) {
+            runCatching { NexosCommentsRepository.load(contentType, contentId) }
+                .onSuccess { count = it.size }
+        }
+    }
+    Column(
         modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(Color(0x22FFFFFF))
+            .clip(RoundedCornerShape(12.dp))
             .clickable { open = true }
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(horizontal = 18.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null, tint = Color.White)
-        Text("Comentários", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+        Box {
+            Icon(
+                Icons.Outlined.ChatBubbleOutline,
+                contentDescription = "Comentários",
+                tint = Color.White,
+                modifier = Modifier.padding(top = 6.dp, end = 6.dp).size(34.dp),
+            )
+            if (count > 0) {
+                Text(
+                    if (count > 99) "99+" else "$count",
+                    color = Color.White,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .background(NexosRed, RoundedCornerShape(8.dp))
+                        .padding(horizontal = 5.dp, vertical = 1.dp),
+                )
+            }
+        }
+        Text("Comentários", color = Color.White, fontSize = 14.sp)
     }
     if (open) {
         Dialog(
@@ -236,6 +260,8 @@ private fun CommentsScreen(contentType: String, contentId: String, onBack: () ->
 
     val top = all.filter { it.parentId == null }
     val repliesByParent = all.filter { it.parentId != null }.groupBy { it.parentId }.mapValues { (_, v) -> v.reversed() }
+    val profileState by com.nuvio.app.features.profiles.ProfileRepository.state.collectAsState()
+    val myAvatar = profileState.activeProfile?.avatarUrl?.takeIf { it.startsWith("https://") } ?: me?.avatarUrl
     val iAmOwner = me?.email.equals(OWNER_EMAIL, ignoreCase = true)
 
     Column(modifier = Modifier.fillMaxSize().background(Color(0xFF070B18)).statusBarsPadding().navigationBarsPadding()) {
@@ -344,7 +370,7 @@ private fun CommentsScreen(contentType: String, contentId: String, onBack: () ->
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Avatar(me?.avatarUrl, me?.displayName ?: me?.email.orEmpty(), 48)
+                Avatar(myAvatar, me?.displayName ?: me?.email.orEmpty(), 48)
                 Row(
                     modifier = Modifier.weight(1f).clip(RoundedCornerShape(28.dp)).background(Color(0xFF12172A)).padding(start = 18.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -367,7 +393,7 @@ private fun CommentsScreen(contentType: String, contentId: String, onBack: () ->
                             sending = true
                             val parent = replyTo?.let { it.parentId ?: it.id }
                             scope.launch {
-                                runCatching { NexosCommentsRepository.add(contentType, contentId, text, parent) }
+                                runCatching { NexosCommentsRepository.add(contentType, contentId, text, parent, myAvatar) }
                                     .onSuccess { text = ""; replyTo = null; reload++ }
                                     .onFailure { error = "Não foi possível enviar o comentário." }
                                 sending = false

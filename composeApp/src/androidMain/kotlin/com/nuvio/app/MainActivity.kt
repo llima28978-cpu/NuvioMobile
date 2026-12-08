@@ -6,6 +6,11 @@ import com.nuvio.app.features.audiosync.AudioSyncFallback
 import com.nuvio.app.features.autosync.AutoSyncPreferencesAndroid
 import android.os.Bundle
 import androidx.activity.compose.setContent
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import io.github.jan.supabase.storage.storage
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.CompositionLocalProvider
@@ -90,17 +95,47 @@ open class MainActivity : AppCompatActivity() {
     private val galleryLauncher = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         val callback = galleryCallback
         galleryCallback = null
-        val saved = uri?.let { picked ->
-            runCatching {
-                val dir = File(filesDir, "avatars").apply { mkdirs() }
-                val target = File(dir, "avatar_${System.currentTimeMillis()}.jpg")
-                contentResolver.openInputStream(picked)?.use { input ->
-                    target.outputStream().use { output -> input.copyTo(output) }
-                } ?: return@runCatching null
-                "file://" + target.absolutePath
-            }.getOrNull()
+        if (uri == null) {
+            callback?.invoke(null)
+            return@registerForActivityResult
         }
-        callback?.invoke(saved)
+        lifecycleScope.launch {
+            val saved = withContext(Dispatchers.IO) {
+                runCatching {
+                    val dir = File(filesDir, "avatars").apply { mkdirs() }
+                    val target = File(dir, "avatar_${System.currentTimeMillis()}.jpg")
+                    // Reduz para no máximo 512px e comprime (foto pequena, sobe rápido).
+                    val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        ?: return@runCatching null
+                    val bmp = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                    val jpeg = if (bmp != null) {
+                        val scale = 512f / maxOf(bmp.width, bmp.height).coerceAtLeast(1)
+                        val out = if (scale < 1f) {
+                            android.graphics.Bitmap.createScaledBitmap(
+                                bmp, (bmp.width * scale).toInt().coerceAtLeast(1), (bmp.height * scale).toInt().coerceAtLeast(1), true,
+                            )
+                        } else bmp
+                        java.io.ByteArrayOutputStream().also { out.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, it) }.toByteArray()
+                    } else bytes
+                    target.writeBytes(jpeg)
+                    val local = "file://" + target.absolutePath
+                    val userId = (com.nuvio.app.core.auth.AuthRepository.state.value as? com.nuvio.app.core.auth.AuthState.Authenticated)
+                        ?.takeIf { !it.isAnonymous }?.userId
+                    if (userId == null) {
+                        local
+                    } else {
+                        runCatching {
+                            val bucket = com.nuvio.app.core.network.SupabaseProvider.client.storage.from("avatars")
+                            val path = "$userId/avatar_${System.currentTimeMillis()}.jpg"
+                            bucket.upload(path, jpeg) { upsert = true }
+                            bucket.publicUrl(path)
+                        }.getOrDefault(local)
+                    }
+                }.getOrNull()
+            }
+            callback?.invoke(saved)
+        }
+        return@registerForActivityResult
     }
     private val galleryPicker = object : GalleryPicker {
         override fun pick(onResult: (String?) -> Unit) {

@@ -257,7 +257,13 @@ fun DetailActions(
     onWatchedClick: () -> Unit,
     onSaveClick: () -> Unit,
     onSaveLongClick: (() -> Unit)?,
+    commentsContentType: String? = null,
+    commentsContentId: String? = null,
 ) {
+    androidx.compose.foundation.layout.Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+    ) {
     val shuffleAction = onShuffleClick?.let { onClick ->
         DetailSecondaryAction(
             label = stringResource(if (shuffleEnabled) Res.string.shuffle_stop else Res.string.random_episode_title),
@@ -294,6 +300,13 @@ fun DetailActions(
         onPlayClick = onPlayClick,
         onPlayLongClick = onPlayLongClick,
     )
+    if (commentsContentType != null && commentsContentId != null) {
+        com.nuvio.app.features.comments.NexosCommentsSection(
+            contentType = commentsContentType,
+            contentId = commentsContentId,
+        )
+    }
+    }
 }
 
 @Composable
