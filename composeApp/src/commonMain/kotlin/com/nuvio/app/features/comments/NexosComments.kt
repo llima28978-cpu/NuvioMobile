@@ -244,7 +244,7 @@ private fun NameLine(c: NexosComment, size: Int = 13) {
             Text(
                 "Owner",
                 color = Color.White,
-                fontSize = 11.sp,
+                fontSize = 9.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.background(NexosRed, RoundedCornerShape(6.dp)).padding(horizontal = 5.dp, vertical = 1.dp),
             )
