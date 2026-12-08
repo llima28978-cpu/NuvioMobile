@@ -174,9 +174,31 @@ object ThemeColors {
         backgroundCard = Color(0xFF171B2C),
     )
 
+    /** Identidade NEXOS STREM: fundo azul-noite, destaque vermelho. */
+    val Nexos = ThemeColorPalette(
+        secondary = Color(0xFFE5213B),
+        secondaryVariant = Color(0xFF2F6BFF),
+        accentGradient = listOf(Color(0xFFE5213B), Color(0xFF7A3FD0), Color(0xFF2F6BFF)),
+        nativeAccentHex = "#E5213B",
+        onSecondary = Color.White,
+        onSecondaryVariant = Color.White,
+        focusRing = Color(0xFF5B8CFF),
+        focusBackground = Color(0xFF14264F),
+        background = Color(0xFF070B18),
+        backgroundElevated = Color(0xFF0F1630),
+        backgroundCard = Color(0xFF16204A),
+    )
+
+    @Suppress("UNUSED_PARAMETER")
     fun getColorPalette(
         theme: AppTheme,
         customColors: CustomThemeColors = CustomThemeColors.Default,
+    ): ThemeColorPalette = Nexos
+
+    @Suppress("unused")
+    private fun legacyPalette(
+        theme: AppTheme,
+        customColors: CustomThemeColors,
     ): ThemeColorPalette = when (theme) {
         AppTheme.CUSTOM -> customColors.toColorPalette()
         AppTheme.GOLD -> Gold

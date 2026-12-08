@@ -55,6 +55,7 @@ private data class AddonPushItem(
 
 private const val ADDON_PUSH_DEBOUNCE_MS = 500L
 
+private const val DEFAULT_FENIX_ADDON_URL = "https://fenixflix.fenixhub.online/manifest.json"
 private const val DEFAULT_META_ADDON_URL = "https://v3-cinemeta.strem.io/manifest.json"
 
 internal fun shouldPushAddonsToServer(authState: AuthState): Boolean =
@@ -84,7 +85,13 @@ object AddonRepository {
         // Garante o Cinemeta (público, padrão do ecossistema) para título, sinopse, capa e elenco.
         val needsDefaultMeta = !isUsingPrimaryAddonsFromSecondaryProfile() &&
             loadedUrls.none { it.contains("cinemeta", ignoreCase = true) }
-        val storedUrls = if (needsDefaultMeta) loadedUrls + DEFAULT_META_ADDON_URL else loadedUrls
+        val needsFenix = !isUsingPrimaryAddonsFromSecondaryProfile() &&
+            loadedUrls.none { it.contains("fenixflix", ignoreCase = true) }
+        val storedUrls = loadedUrls +
+            listOfNotNull(
+                DEFAULT_META_ADDON_URL.takeIf { needsDefaultMeta },
+                DEFAULT_FENIX_ADDON_URL.takeIf { needsFenix },
+            )
         val enabledByUrl = loadLocalEnabledStates()
         log.d { "initialize() — local addon count: ${storedUrls.size}" }
         if (storedUrls.isEmpty()) return
@@ -106,7 +113,7 @@ object AddonRepository {
                 refreshAddon(manifestUrl)
             }
         }
-        if (needsDefaultMeta) persist()
+        if (needsDefaultMeta || needsFenix) persist()
     }
 
     fun onProfileChanged(profileId: Int) {

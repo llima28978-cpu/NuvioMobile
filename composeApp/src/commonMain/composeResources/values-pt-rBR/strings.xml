@@ -413,7 +413,7 @@
     <string name="compose_catalog_subtitle_trakt_library">Biblioteca do Trakt</string>
     <string name="compose_catalog_subtitle_simkl_library">Minha lista do Simkl</string>
     <string name="compose_nav_home">Início</string>
-    <string name="compose_nav_library">Biblioteca</string>
+    <string name="compose_nav_library">Favoritos</string>
     <string name="compose_nav_profile">Perfil</string>
     <string name="compose_nav_search">Busca</string>
     <string name="compose_player_audio_tracks">Faixas de áudio</string>
@@ -2003,7 +2003,7 @@
     <string name="library_sort_provider_order">Ordem do rastreador</string>
     <string name="library_source_cloud">Nuvem</string>
     <string name="library_source_saved">Salvo</string>
-    <string name="library_title">Biblioteca</string>
+    <string name="library_title">Favoritos</string>
     <string name="library_trakt_empty_message">Conecte o Trakt e salve títulos na sua lista ou nas suas listas pessoais.</string>
     <string name="library_trakt_empty_title">Biblioteca do Trakt vazia</string>
     <string name="library_trakt_load_failed">Não foi possível carregar biblioteca do Trakt</string>

@@ -416,7 +416,7 @@
     <string name="compose_catalog_subtitle_trakt_library">Trakt Library</string>
     <string name="compose_catalog_subtitle_simkl_library">Simkl Watchlist</string>
     <string name="compose_nav_home">Home</string>
-    <string name="compose_nav_library">Library</string>
+    <string name="compose_nav_library">Favorites</string>
     <string name="compose_nav_profile">Profile</string>
     <string name="compose_nav_search">Search</string>
     <string name="compose_player_audio_tracks">Audio Tracks</string>
@@ -2029,7 +2029,7 @@
     <string name="library_sort_provider_order">Tracker Order</string>
     <string name="library_source_cloud">Cloud</string>
     <string name="library_source_saved">Saved</string>
-    <string name="library_title">Library</string>
+    <string name="library_title">Favorites</string>
     <string name="library_trakt_empty_message">Connect Trakt and save titles to your watchlist or personal lists.</string>
     <string name="library_trakt_empty_title">Your Trakt library is empty</string>
     <string name="library_trakt_load_failed">Couldn't load Trakt library</string>

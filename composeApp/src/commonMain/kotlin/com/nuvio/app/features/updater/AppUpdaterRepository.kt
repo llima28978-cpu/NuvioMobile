@@ -29,6 +29,8 @@ internal data class GitHubAssetDto(
     @SerialName("content_type") val contentType: String? = null,
 )
 
+private const val UPDATE_REPO = "llima28978-cpu/NuvioMobile"
+
 internal class NoChannelReleaseException : IllegalStateException()
 
 internal object AppUpdaterRepository {
@@ -40,7 +42,7 @@ internal object AppUpdaterRepository {
     suspend fun getLatestChannelUpdate(channel: UpdateChannel): Result<AppUpdate> = runCatching {
         val response = httpRequestRaw(
             method = "GET",
-            url = "https://api.github.com/repos/NuvioMedia/NuvioMobile/${releasePath(channel)}",
+            url = "https://api.github.com/repos/$UPDATE_REPO/${releasePath(channel)}",
             headers = mapOf(
                 "Accept" to "application/vnd.github+json",
                 "User-Agent" to "NuvioMobile",
@@ -71,7 +73,9 @@ internal object AppUpdaterRepository {
             UpdateChannel.BETA -> json.decodeFromString<List<GitHubReleaseDto>>(responseBody)
         }
         return ReleaseSelector.eligibleReleases(releases, channel).firstNotNullOfOrNull { release ->
-            val asset = chooseBestApkAsset(release.assets, supportedAbis) ?: return@firstNotNullOfOrNull null
+            val asset = chooseBestApkAsset(release.assets, supportedAbis)
+                ?.takeIf { it.browserDownloadUrl.startsWith("https://github.com/$UPDATE_REPO/releases/download/") }
+                ?: return@firstNotNullOfOrNull null
             val tag = release.tagName?.takeIf { VersionUtils.parse(it) != null }
                 ?: release.name.orEmpty()
             AppUpdate(
