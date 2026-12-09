@@ -25,6 +25,8 @@ jobs:
           echo "NUVIO_SUPABASE_ANON_KEY=sb_publishable_4xshpumNgLTX3QX_4N0mkA_o5MUn2d3" >> local.properties
           echo "NUVIO_SUPABASE_URL=https://yygzfiwggtlgeksxipno.supabase.co" >> "$GITHUB_ENV"
           echo "NUVIO_SUPABASE_ANON_KEY=sb_publishable_4xshpumNgLTX3QX_4N0mkA_o5MUn2d3" >> "$GITHUB_ENV"
+          echo "TMDB_API_KEY=1c4ea536fc93208532483f0e28d16385" >> local.properties
+          echo "TMDB_API_KEY=1c4ea536fc93208532483f0e28d16385" >> "$GITHUB_ENV"
           grep -c SUPABASE local.properties
       - run: ./gradlew :androidApp:assembleFullBenchmark -PreleaseMinifyEnabled=true -Pnuvio.android.distribution=full -Pnuvio.ios.distribution=appstore --stacktrace
       - uses: actions/upload-artifact@v7
