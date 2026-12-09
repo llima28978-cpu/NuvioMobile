@@ -89,7 +89,7 @@ fun DetailMetaInfo(
         val runtimeText = formatRuntimeForDisplay(meta.runtime)
         val ageBadge = meta.ageRating?.trim()?.takeIf { it.isNotBlank() }
         val validImdbRating = meta.imdbRating
-            ?.takeIf { showOverallRatings && !isMdbListActive }
+            ?.takeIf { false } // NEXOS: notas/logos IMDb ocultas
             ?.toDoubleOrNull()
             ?.takeIf { it > 0.0 }
             ?.let(::formatOneDecimal)
@@ -99,7 +99,7 @@ fun DetailMetaInfo(
             runtimeText != null ||
             ageBadge != null ||
             validImdbRating != null ||
-            ratingState.isAvailable
+            false
         if (hasMetaRow) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -142,7 +142,7 @@ fun DetailMetaInfo(
                         )
                     }
                 }
-                if (ratingState.isAvailable) {
+                if (false && ratingState.isAvailable) {
                     DetailRating(
                         media = ratingMedia,
                         title = meta.name,
@@ -153,7 +153,7 @@ fun DetailMetaInfo(
         }
 
         AnimatedVisibility(
-            visible = isMdbListActive && meta.externalRatings.isNotEmpty(),
+            visible = false,
             enter = fadeIn() + expandVertically(),
             exit = fadeOut() + shrinkVertically(),
         ) {
