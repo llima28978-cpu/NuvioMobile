@@ -105,6 +105,13 @@ fun CatalogScreen(
     )
     var headerHeightPx by remember { mutableIntStateOf(0) }
     var observedOfflineState by remember { mutableStateOf(false) }
+    val isLiveCatalog = title == "Ao vivo"
+    var channelQuery by remember { mutableStateOf("") }
+    val shownItems = remember(uiState.items, channelQuery, isLiveCatalog) {
+        val q = channelQuery.trim()
+        if (!isLiveCatalog || q.isEmpty()) uiState.items
+        else uiState.items.filter { it.name.contains(q, ignoreCase = true) }
+    }
 
     LaunchedEffect(target, homeCatalogSettingsUiState.hideUnreleasedContent) {
         CatalogRepository.load(
@@ -181,6 +188,18 @@ fun CatalogScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
+                if (isLiveCatalog) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        androidx.compose.material3.OutlinedTextField(
+                            value = channelQuery,
+                            onValueChange = { channelQuery = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            placeholder = { Text("Pesquisar canal") },
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                        )
+                    }
+                }
                 if (uiState.items.isEmpty() && uiState.isLoading) {
                     items(columns * 3) {
                         SkeletonPoster(
@@ -205,7 +224,7 @@ fun CatalogScreen(
                     }
                 } else {
                     items(
-                        items = uiState.items.withDuplicateSafeLazyKeys { item -> item.stableKey() },
+                        items = shownItems.withDuplicateSafeLazyKeys { item -> item.stableKey() },
                         key = { item -> item.lazyKey },
                     ) { keyedItem ->
                         val item = keyedItem.value
@@ -221,6 +240,15 @@ fun CatalogScreen(
                             onClick = onPosterClick?.let { { it(item) } },
                             onLongClick = onPosterLongClick?.let { { it(item) } },
                         )
+                    }
+                    if (shownItems.isEmpty() && !uiState.isLoading) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            Text(
+                                text = "Nenhum canal encontrado",
+                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
+                                modifier = Modifier.padding(vertical = 24.dp),
+                            )
+                        }
                     }
                     if (uiState.isLoading) {
                         item(span = { GridItemSpan(maxLineSpan) }) {

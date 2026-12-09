@@ -307,6 +307,7 @@ internal fun SettingsNavigationRow(
     enabled: Boolean = true,
     isTablet: Boolean,
     trailingContent: (@Composable RowScope.() -> Unit)? = null,
+    accentOverride: androidx.compose.ui.graphics.Color? = null,
     onClick: () -> Unit,
 ) {
     val tokens = MaterialTheme.nuvio
@@ -333,7 +334,7 @@ internal fun SettingsNavigationRow(
             if (icon != null || iconPainter != null) {
                 Surface(
                     modifier = Modifier.size(iconSize),
-                    color = tokens.colors.accent.copy(alpha = tokens.opacity.pressed),
+                    color = (accentOverride ?: tokens.colors.accent).copy(alpha = tokens.opacity.pressed),
                     shape = tokens.shapes.compactCard,
                 ) {
                     Row(
@@ -352,7 +353,7 @@ internal fun SettingsNavigationRow(
                             Icon(
                                 imageVector = icon,
                                 contentDescription = null,
-                                tint = tokens.colors.accent,
+                                tint = accentOverride ?: tokens.colors.accent,
                             )
                         }
                     }
@@ -363,8 +364,8 @@ internal fun SettingsNavigationRow(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodyLarge,
-                    color = tokens.colors.textPrimary,
-                    fontWeight = FontWeight.Medium,
+                    color = accentOverride ?: tokens.colors.textPrimary,
+                    fontWeight = if (accentOverride != null) FontWeight.Bold else FontWeight.Medium,
                 )
                 if (!description.isNullOrBlank()) {
                     Spacer(modifier = Modifier.height(2.dp))

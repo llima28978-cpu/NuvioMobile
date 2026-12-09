@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Extension
-import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.Scaffold
@@ -84,6 +83,7 @@ internal fun MainTabsDestination(
         val navBarHazeState = rememberHazeState()
         val navBarStyleSetting by remember { ThemeSettingsRepository.navBarStyle }.collectAsStateWithLifecycle()
         val navBarGlowEnabled by ThemeSettingsRepository.navBarGlowEnabled.collectAsStateWithLifecycle()
+        androidx.compose.runtime.SideEffect { com.nuvio.app.features.admin.NexosLive.open = tabActions.onLiveClick }
         val adminRole = com.nuvio.app.features.admin.rememberNexosAdminRole()
         var adminOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
         if (adminOpen) {
@@ -116,12 +116,6 @@ internal fun MainTabsDestination(
                 onClick = tabActions.onAddonsSettingsClick,
                 icon = Icons.Filled.Extension,
                 label = "Addons",
-            ),
-            FloatingNavigationItem(
-                selected = false,
-                onClick = tabActions.onLiveClick,
-                icon = Icons.Filled.LiveTv,
-                label = "Ao vivo",
             ),
             FloatingNavigationItem(
                 selected = selectedTab == AppScreenTab.Settings,
@@ -172,12 +166,6 @@ internal fun MainTabsDestination(
                             onClick = tabActions.onAddonsSettingsClick,
                             icon = Icons.Filled.Extension,
                             contentDescription = "Addons",
-                        )
-                        NavItem(
-                            selected = false,
-                            onClick = tabActions.onLiveClick,
-                            icon = Icons.Filled.LiveTv,
-                            contentDescription = "Ao vivo",
                         )
                         NavItem(
                             selected = selectedTab == AppScreenTab.Settings,

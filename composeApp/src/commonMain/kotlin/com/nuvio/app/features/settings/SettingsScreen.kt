@@ -663,10 +663,16 @@ private fun MobileSettingsScreen(
                                 )
                             }
                             if (adminRole != "user") {
-                                NuvioPrimaryButton(
-                                    text = "Painel ADM",
-                                    onClick = { adminOpen = true },
-                                )
+                                SettingsGroup(isTablet = false) {
+                                    SettingsNavigationRow(
+                                        title = "PAINEL ADM",
+                                        description = "Denúncias, usuários, avisos e addons",
+                                        icon = androidx.compose.material.icons.Icons.Filled.AdminPanelSettings,
+                                        isTablet = false,
+                                        accentOverride = androidx.compose.ui.graphics.Color(0xFFE5213B),
+                                        onClick = { adminOpen = true },
+                                    )
+                                }
                             }
                         }
                     }
