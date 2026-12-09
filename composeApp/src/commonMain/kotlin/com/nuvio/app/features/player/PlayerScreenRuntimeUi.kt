@@ -418,11 +418,8 @@ private fun PlayerScreenRuntime.RenderPlayerControls(
                 flushWatchProgress()
                 args.onBack()
             },
-            onPartyClick = if (PartyRepository.available.collectAsStateWithLifecycle().value) {
-                { openPartyPanel() }
-            } else {
-                null
-            },
+            onPartyClick = null, // NEXOS: sessão em grupo removida do player
+
             partyActive = partyActive,
             onTogglePlayback = { togglePlayback() },
             onSeekBack = { seekBy(-10_000L) },
