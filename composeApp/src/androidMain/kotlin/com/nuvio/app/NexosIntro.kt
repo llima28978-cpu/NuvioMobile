@@ -37,7 +37,7 @@ fun NexosIntroOverlay(content: @Composable () -> Unit) {
         com.nuvio.app.features.admin.NexosAnnouncementBanner(
             modifier = Modifier.align(androidx.compose.ui.Alignment.TopCenter).statusBarsPadding(),
         )
-        AnimatedVisibility(visible = !finished, exit = fadeOut()) {
+        AnimatedVisibility(visible = !finished, exit = fadeOut(androidx.compose.animation.core.tween(500))) {
             val context = LocalContext.current
             Box(
                 modifier = Modifier

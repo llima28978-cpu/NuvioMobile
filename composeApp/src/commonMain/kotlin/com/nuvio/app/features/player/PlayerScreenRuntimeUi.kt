@@ -447,6 +447,7 @@ private fun PlayerScreenRuntime.RenderPlayerControls(
             },
             onSourcesClick = if (activeVideoId != null) { { openSourcesPanel() } } else null,
             onEpisodesClick = if (isSeries) { { openEpisodesPanel() } } else null,
+            onSkipOpeningClick = if (isSeries) { { if (!partyBlocksControl()) seekBy(85_000L) } } else null,
             chapters = chapters,
             onChaptersClick = if (chapters.isNotEmpty()) { { openChaptersPanel() } } else null,
             onOpenInExternalPlayer = args.onOpenInExternalPlayer

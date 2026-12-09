@@ -544,7 +544,7 @@ internal fun AppGate(
                     ?.let { index -> profileState.profiles.firstOrNull { it.profileIndex == index } }
                     ?: profileState.activeProfile
                     ?: profileState.profiles.firstOrNull(),
-                backdropVisible = gateScreen != AppGateScreen.Loading.name,
+                backdropVisible = false, // NEXOS: sem fundo azul/vermelho depois da abertura
                 showProfiles = launchScreenShowsProfiles,
                 onLoadingShown = ::completeProfileSelection,
                 modifier = Modifier.fillMaxSize(),

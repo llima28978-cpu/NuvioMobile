@@ -148,6 +148,18 @@ fun HomeScreen(
         }
     }
 
+    // NEXOS: mantém a tela inicial atualizada (filmes e séries novos) sem precisar reabrir o app.
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(3_000)
+        while (true) {
+            val addons = AddonRepository.uiState.value.addons.enabledAddons()
+            if (addons.isNotEmpty()) {
+                HomeRepository.refresh(addons, force = true)
+            }
+            kotlinx.coroutines.delay(10 * 60_000L)
+        }
+    }
+
     val addonSignals by AddonRepository.uiState.collectMappedAsState { state ->
         state.addons.enabledAddons().toHomeAddonSignals()
     }

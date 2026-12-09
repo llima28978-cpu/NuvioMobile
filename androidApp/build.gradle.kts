@@ -162,9 +162,9 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             matchingFallbacks += "release"
-            // Só arm64 (celulares atuais), para o APK ficar menor.
+            // arm64 + armeabi-v7a (celulares 32 bits).
             ndk {
-                abiFilters += "arm64-v8a"
+                abiFilters += listOf("arm64-v8a", "armeabi-v7a")
             }
         }
     }
