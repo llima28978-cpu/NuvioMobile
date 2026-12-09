@@ -80,28 +80,6 @@ internal fun LaunchScreen(
 
 @Composable
 private fun LoadingContent() {
-    val indicatorState = remember { MutableTransitionState(false).apply { targetState = true } }
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            AppBrandWordmark(
-                contentDescription = stringResource(Res.string.app_brand_name),
-                modifier = Modifier.height(44.dp),
-            )
-            Spacer(modifier = Modifier.height(MaterialTheme.nuvio.spacing.sectionGap))
-            AnimatedVisibility(
-                visibleState = indicatorState,
-                enter = fadeIn(
-                    tween(
-                        durationMillis = NuvioTokens.Motion.sheetEnterMillis,
-                        delayMillis = NuvioTokens.Motion.cinematicMillis,
-                    ),
-                ),
-            ) {
-                NuvioLoadingIndicator()
-            }
-        }
-    }
+    // NEXOS: sem logo/indicador azul e vermelho depois da abertura; só o fundo escuro.
+    Box(modifier = Modifier.fillMaxSize())
 }
