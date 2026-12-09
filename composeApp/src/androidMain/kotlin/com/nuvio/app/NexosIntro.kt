@@ -21,6 +21,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 
+object NexosIntroState {
+    @Volatile var ready: Boolean = false
+}
+
 /**
  * Tela de abertura estilo Netflix: toca o vídeo uma vez ao abrir o app (o app carrega por baixo).
  * Toque na tela para pular.
@@ -53,9 +57,10 @@ fun NexosIntroOverlay(content: @Composable () -> Unit) {
                                 mp.isLooping = false
                                 mp.setVolume(0f, 0f)
                                 start()
+                                NexosIntroState.ready = true
                             }
-                            setOnCompletionListener { finished = true }
-                            setOnErrorListener { _, _, _ -> finished = true; true }
+                            setOnCompletionListener { finished = true; NexosIntroState.ready = true }
+                            setOnErrorListener { _, _, _ -> finished = true; NexosIntroState.ready = true; true }
                         }
                     },
                     onRelease = { it.stopPlayback() },

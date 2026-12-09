@@ -1,6 +1,7 @@
 package com.nuvio.app.features.admin
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -104,6 +105,11 @@ private val Blue = Color(0xFF4D8DFF)
 private val Dim = Color(0xFF8E93A6)
 private val CardBg = Color(0xFF12172A)
 
+private fun Modifier.adminCard(): Modifier = this
+    .clip(RoundedCornerShape(16.dp))
+    .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF161F45), Color(0xFF0E1328))))
+    .border(1.dp, Color(0x2A6F8CFF), RoundedCornerShape(16.dp))
+
 private fun ago(s: Long): String {
     val m = s / 60; val h = m / 60; val d = h / 24
     return when { s < 60 -> "agora"; m < 60 -> "$m min"; h < 24 -> "$h h"; else -> "$d d" }
@@ -112,28 +118,25 @@ private fun ago(s: Long): String {
 private suspend fun myRole(): String =
     runCatching { SupabaseProvider.client.postgrest.rpc("my_role").decodeAs<String>() }.getOrDefault("user")
 
-/** Botão "Painel ADM" nas configurações da conta (só aparece para admin/dono). */
+/** Cargo do usuário atual: "owner", "admin" ou "user". */
 @Composable
-fun NexosAdminEntry(modifier: Modifier = Modifier) {
+fun rememberNexosAdminRole(): String {
     val auth by AuthRepository.state.collectAsState()
-    val me = auth as? AuthState.Authenticated ?: return
-    if (me.isAnonymous) return
-    var role by remember(me.userId) { mutableStateOf("user") }
-    LaunchedEffect(me.userId) { role = myRole() }
-    if (role == "user") return
-    var open by remember { mutableStateOf(false) }
-    Row(
-        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0x22FFFFFF))
-            .clickable { open = true }.padding(horizontal = 16.dp, vertical = 14.dp),
-    ) {
-        Text(if (role == "owner") "Painel ADM (Dono)" else "Painel ADM", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+    val me = auth as? AuthState.Authenticated
+    var role by remember(me?.userId) { mutableStateOf("user") }
+    LaunchedEffect(me?.userId) {
+        role = if (me == null || me.isAnonymous) "user" else myRole()
     }
-    if (open) {
-        Dialog(
-            onDismissRequest = { open = false },
-            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
-        ) { AdminPanel(isOwner = role == "owner", onBack = { open = false }) }
-    }
+    return role
+}
+
+/** Tela cheia do Painel ADM (aberta pelo botão ADM da barra de baixo). */
+@Composable
+fun NexosAdminPanelDialog(isOwner: Boolean, onDismiss: () -> Unit) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) { AdminPanel(isOwner = isOwner, onBack = onDismiss) }
 }
 
 @Composable
@@ -145,14 +148,25 @@ private fun AdminPanel(isOwner: Boolean, onBack: () -> Unit) {
     var tab by remember { mutableStateOf(0) }
     Column(modifier = Modifier.fillMaxSize().background(Color(0xFF070B18)).statusBarsPadding().navigationBarsPadding()) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth()
+                .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xFF14297A), Color(0xFF3B0F1C))))
+                .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar", tint = Color.White,
-                modifier = Modifier.size(22.dp).clickable { onBack() })
-            Text("Painel ADM", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                modifier = Modifier.size(24.dp).clickable { onBack() })
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Painel ADM", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("NEXOS STREM", color = Color(0xB3FFFFFF), fontSize = 11.sp, letterSpacing = 2.sp)
+            }
+            Text(
+                if (isOwner) "OWNER" else "ADMIN",
+                color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(if (isOwner) Red else Blue).padding(horizontal = 10.dp, vertical = 4.dp),
+            )
         }
+        androidx.compose.foundation.layout.Spacer(Modifier.size(10.dp))
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -166,7 +180,7 @@ private fun AdminPanel(isOwner: Boolean, onBack: () -> Unit) {
                     modifier = Modifier.clip(RoundedCornerShape(20.dp))
                         .background(if (i == tab) Red else CardBg)
                         .clickable { tab = i }
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                        .padding(horizontal = 16.dp, vertical = 9.dp),
                 )
             }
         }
@@ -208,7 +222,7 @@ private fun ReportsTab() {
         item { Msg(error, true) }
         if (items.isEmpty() && error == null) item { Text("Nenhuma denúncia.", color = Dim, fontSize = 14.sp) }
         items(items, key = { it.commentId }) { r ->
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(CardBg).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.fillMaxWidth().adminCard().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("${r.authorName} • ${r.reportCount} denúncia(s) • ${ago(r.ageSeconds)}", color = Dim, fontSize = 12.sp)
                 Text(r.body, color = Color(0xFFEDEFF7), fontSize = 14.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -248,7 +262,7 @@ private fun CommentsTab() {
         item { Msg(error, true) }
         if (items.isEmpty() && error == null) item { Text("Nenhum comentário.", color = Dim, fontSize = 14.sp) }
         items(items, key = { it.commentId }) { c ->
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(CardBg).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.fillMaxWidth().adminCard().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("${c.authorName} • ${ago(c.ageSeconds)} • ${c.contentType} ${c.contentId}", color = Dim, fontSize = 12.sp)
                 Text(c.body, color = Color(0xFFEDEFF7), fontSize = 14.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -276,7 +290,7 @@ private fun UsersTab() {
         item { Msg(error, true) }
         item { Text("${items.size} conta(s)", color = Dim, fontSize = 12.sp) }
         items(items, key = { it.userId }) { u ->
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(CardBg).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.fillMaxWidth().adminCard().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     (if (u.name.isNotBlank()) u.name + " • " else "") + u.email,
                     color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium,
@@ -324,7 +338,7 @@ private fun AnnouncementsTab() {
             }
         }
         items(items, key = { it.id }) { a ->
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(CardBg).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.fillMaxWidth().adminCard().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(a.message, color = Color.White, fontSize = 14.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                     Action(if (a.active) "Desativar" else "Ativar", Blue) {
@@ -382,11 +396,22 @@ private fun StatsTab() {
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Msg(error, true)
         s?.let {
-            listOf("Usuários" to it.users, "Comentários" to it.comments, "Curtidas em títulos" to it.likes,
-                "Favoritos" to it.favorites, "Comentários denunciados" to it.reports, "Banidos" to it.banned).forEach { (k, v) ->
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(CardBg).padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(k, color = Color.White, fontSize = 14.sp)
-                    Text("$v", color = Blue, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            val pairs = listOf(
+                "Usuários" to it.users, "Comentários" to it.comments,
+                "Curtidas" to it.likes, "Favoritos" to it.favorites,
+                "Denunciados" to it.reports, "Banidos" to it.banned,
+            )
+            pairs.chunked(2).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    row.forEach { (k, v) ->
+                        Column(
+                            Modifier.weight(1f).adminCard().padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text("$v", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                            Text(k, color = Dim, fontSize = 12.sp)
+                        }
+                    }
                 }
             }
         }
@@ -431,7 +456,7 @@ private fun AdminsTab() {
         item { Text("Admins atuais", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
         if (items.isEmpty()) item { Text("Nenhum admin além de você.", color = Dim, fontSize = 13.sp) }
         items(items, key = { it.userId }) { a ->
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(CardBg).padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(Modifier.fillMaxWidth().adminCard().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(a.email, color = Color.White, fontSize = 14.sp)
                 Action("Remover cargo") {
                     scope.launch {

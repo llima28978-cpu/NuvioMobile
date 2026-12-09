@@ -162,7 +162,12 @@ open class MainActivity : AppCompatActivity() {
     private var pipRemoteActionReceiver: PipRemoteActionReceiver? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        val nexosSplash = installSplashScreen()
+        val nexosSplashStart = android.os.SystemClock.uptimeMillis()
+        // Segura a tela de abertura nativa (agora sem logo) até o vídeo estar pronto, sem tela preta no meio.
+        nexosSplash.setKeepOnScreenCondition {
+            !NexosIntroState.ready && android.os.SystemClock.uptimeMillis() - nexosSplashStart < 1500
+        }
         com.nuvio.app.core.prefs.NexosPrefs.backend = object : com.nuvio.app.core.prefs.NexosPrefsBackend {
             private val sp = applicationContext.getSharedPreferences("nexos_prefs", MODE_PRIVATE)
             override fun getString(key: String): String? = sp.getString(key, null)

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.outlined.FavoriteBorder
@@ -18,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -81,6 +83,14 @@ internal fun MainTabsDestination(
         val navBarHazeState = rememberHazeState()
         val navBarStyleSetting by remember { ThemeSettingsRepository.navBarStyle }.collectAsStateWithLifecycle()
         val navBarGlowEnabled by ThemeSettingsRepository.navBarGlowEnabled.collectAsStateWithLifecycle()
+        val adminRole = com.nuvio.app.features.admin.rememberNexosAdminRole()
+        var adminOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+        if (adminOpen) {
+            com.nuvio.app.features.admin.NexosAdminPanelDialog(
+                isOwner = adminRole == "owner",
+                onDismiss = { adminOpen = false },
+            )
+        }
         val floatingNavigationItems = listOf(
             FloatingNavigationItem(
                 selected = selectedTab == AppScreenTab.Home,
@@ -106,6 +116,14 @@ internal fun MainTabsDestination(
                 icon = Icons.Filled.Extension,
                 label = "Addons",
             ),
+            *(if (adminRole != "user") arrayOf<FloatingNavigationItem>(
+                FloatingNavigationItem(
+                    selected = false,
+                    onClick = { adminOpen = true },
+                    icon = Icons.Filled.AdminPanelSettings,
+                    label = "ADM",
+                ),
+            ) else emptyArray<FloatingNavigationItem>()),
             FloatingNavigationItem(
                 selected = selectedTab == AppScreenTab.Settings,
                 onClick = { onTabSelected(AppScreenTab.Settings) },
@@ -156,6 +174,14 @@ internal fun MainTabsDestination(
                             icon = Icons.Filled.Extension,
                             contentDescription = "Addons",
                         )
+                        if (adminRole != "user") {
+                            NavItem(
+                                selected = false,
+                                onClick = { adminOpen = true },
+                                icon = Icons.Filled.AdminPanelSettings,
+                                contentDescription = "ADM",
+                            )
+                        }
                         NavItem(
                             selected = selectedTab == AppScreenTab.Settings,
                             onClick = { onTabSelected(AppScreenTab.Settings) },
