@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.gestures.stopScroll
+import com.nuvio.app.core.ui.NuvioPrimaryButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -652,6 +653,22 @@ private fun MobileSettingsScreen(
                             onSwitchProfileClick = onSwitchProfile,
                             onWatchPartyClick = watchPartyRowClick,
                         )
+                        item {
+                            val adminRole = com.nuvio.app.features.admin.rememberNexosAdminRole()
+                            var adminOpen by remember { mutableStateOf(false) }
+                            if (adminOpen) {
+                                com.nuvio.app.features.admin.NexosAdminPanelDialog(
+                                    isOwner = adminRole == "owner",
+                                    onDismiss = { adminOpen = false },
+                                )
+                            }
+                            if (adminRole != "user") {
+                                NuvioPrimaryButton(
+                                    text = "Painel ADM",
+                                    onClick = { adminOpen = true },
+                                )
+                            }
+                        }
                     }
                 }
                 SettingsPage.Account -> accountSettingsContent(
