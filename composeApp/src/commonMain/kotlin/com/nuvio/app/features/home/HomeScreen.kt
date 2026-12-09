@@ -1,5 +1,8 @@
 package com.nuvio.app.features.home
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.animation.Crossfade
@@ -1262,31 +1265,56 @@ fun HomeScreen(
                         }
                     }
                     item(key = "nexos_live_entry", contentType = "live") {
+                        val liveShape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)
                         androidx.compose.foundation.layout.Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 12.dp)
-                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
-                                .background(androidx.compose.ui.graphics.Color(0xFF16204A))
-                                .border(1.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.18f), androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+                                .padding(horizontal = 16.dp, vertical = 14.dp)
+                                .clip(liveShape)
+                                .background(
+                                    androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                        listOf(
+                                            androidx.compose.ui.graphics.Color(0xFFE5213B),
+                                            androidx.compose.ui.graphics.Color(0xFF7A3FD0),
+                                            androidx.compose.ui.graphics.Color(0xFF2F6BFF),
+                                        ),
+                                    ),
+                                )
                                 .clickable { com.nuvio.app.features.admin.NexosLive.open?.invoke() }
-                                .padding(horizontal = 18.dp, vertical = 16.dp),
-                            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+                                .padding(horizontal = 20.dp, vertical = 18.dp),
+                            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
+                            androidx.compose.foundation.layout.Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(androidx.compose.foundation.shape.CircleShape)
+                                    .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.22f)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                androidx.compose.material3.Icon(
+                                    imageVector = Icons.Filled.LiveTv,
+                                    contentDescription = null,
+                                    tint = androidx.compose.ui.graphics.Color.White,
+                                )
+                            }
+                            androidx.compose.foundation.layout.Column(modifier = Modifier.weight(1f)) {
+                                androidx.compose.material3.Text(
+                                    text = "AO VIVO",
+                                    color = androidx.compose.ui.graphics.Color.White,
+                                    fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
+                                    fontSize = 18.sp,
+                                )
+                                androidx.compose.material3.Text(
+                                    text = "Canais de TV 24 horas",
+                                    color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f),
+                                    fontSize = 13.sp,
+                                )
+                            }
                             androidx.compose.material3.Icon(
-                                imageVector = Icons.Filled.LiveTv,
+                                imageVector = Icons.Filled.PlayArrow,
                                 contentDescription = null,
-                                tint = androidx.compose.ui.graphics.Color(0xFFE5213B),
-                            )
-                            androidx.compose.material3.Text(
-                                text = "Ao vivo",
-                                color = androidx.compose.ui.graphics.Color.White,
-                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                            )
-                            androidx.compose.material3.Text(
-                                text = "Canais de TV",
-                                color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.6f),
+                                tint = androidx.compose.ui.graphics.Color.White,
                             )
                         }
                     }

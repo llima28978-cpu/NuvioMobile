@@ -52,7 +52,7 @@ object SkipIntroRepository {
         // Resolve IMDB -> season-specific MAL/AniList via Simkl full_anime_seasons
         val simklIdsDeferred = async { SimklIdResolver.resolveIdsForImdbEpisode(imdbId, season, episode) }
         val simklIds = simklIdsDeferred.await()
-        val malId = simklIds?.mal
+        val malId = simklIds?.mal ?: if (season <= 1) armMalId("imdb", imdbId) else null
         val anilistId = simklIds?.anilist
 
         // Remap the TVDB episode number to the anime-entry-local episode number.
@@ -139,7 +139,7 @@ object SkipIntroRepository {
 
         val simklIdsDeferred = async { SimklIdResolver.resolveIds("kitsu", kitsuId) }
         val simklIds = simklIdsDeferred.await()
-        val malIdStr = simklIds?.mal
+        val malIdStr = simklIds?.mal ?: armMalId("kitsu", kitsuId)
         val resolvedImdbId = imdbId ?: simklIds?.imdb
 
         val aniSkipDeferred = async {
@@ -203,6 +203,26 @@ object SkipIntroRepository {
         val end = endSec ?: endMs?.let { it / 1000.0 }
         if (start == null || end == null || !start.isFinite() || !end.isFinite() || start < 0 || end <= start) return null
         return SkipInterval(startTime = start, endTime = end, type = type, provider = "introdb")
+    }
+
+    /** NEXOS: resolve o ID do MyAnimeList sem precisar do Simkl (API gratuita arm.haglund.dev). */
+    private suspend fun armMalId(source: String, id: String): String? {
+        return try {
+            val text = com.nuvio.app.features.addons.httpGetText(
+                "https://arm.haglund.dev/api/v2/ids?source=$source&id=$id",
+            )
+            val el = kotlinx.serialization.json.Json.parseToJsonElement(text)
+            (el as? kotlinx.serialization.json.JsonObject)
+                ?.get("myanimelist")
+                ?.let { it as? kotlinx.serialization.json.JsonPrimitive }
+                ?.takeIf { it !is kotlinx.serialization.json.JsonNull }
+                ?.content
+                ?.takeIf { it.isNotBlank() && it != "null" }
+        } catch (c: kotlinx.coroutines.CancellationException) {
+            throw c
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private suspend fun fetchFromAniSkip(malId: String, episode: Int): List<SkipInterval> {
