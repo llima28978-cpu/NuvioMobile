@@ -1477,6 +1477,36 @@ internal fun MainAppContent(
                                 onMetaScreenSettingsClick = { navController.navigate(MetaScreenSettingsRoute(metaScreenSettingsTitle)) },
                                 onContinueWatchingSettingsClick = { navController.navigate(ContinueWatchingSettingsRoute(continueWatchingSettingsTitle)) },
                                 onAddonsSettingsClick = { navController.navigate(AddonsSettingsRoute(addonsSettingsTitle)) },
+                                onLiveClick = {
+                                    val liveTarget = com.nuvio.app.features.addons.AddonRepository.uiState.value.addons
+                                        .filter { it.enabled }
+                                        .firstNotNullOfOrNull { addon ->
+                                            addon.manifest?.catalogs
+                                                ?.firstOrNull { c ->
+                                                    c.type.equals("tv", ignoreCase = true) &&
+                                                        c.extra.none { it.isRequired && !it.name.equals("genre", ignoreCase = true) }
+                                                }
+                                                ?.let { c -> addon to c }
+                                        }
+                                    if (liveTarget == null) {
+                                        NuvioToastController.show("Nenhum canal ao vivo encontrado nos seus addons")
+                                    } else {
+                                        val (addon, catalog) = liveTarget
+                                        val launchId = CatalogLaunchStore.put(
+                                            CatalogLaunch(
+                                                title = "Ao vivo",
+                                                subtitle = catalog.name,
+                                                target = CatalogTarget.Addon(
+                                                    manifestUrl = addon.manifestUrl,
+                                                    contentType = catalog.type,
+                                                    catalogId = catalog.id,
+                                                    supportsPagination = true,
+                                                ),
+                                            ),
+                                        )
+                                        navController.navigate(CatalogRoute(launchId = launchId, title = "Ao vivo", subtitle = catalog.name))
+                                    }
+                                },
                                 onPluginsSettingsClick = {
                                     if (AppFeaturePolicy.pluginsEnabled) {
                                         navController.navigate(PluginsSettingsRoute(pluginsSettingsTitle))

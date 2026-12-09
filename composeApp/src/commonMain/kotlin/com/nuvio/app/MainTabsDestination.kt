@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.Scaffold
@@ -117,6 +118,12 @@ internal fun MainTabsDestination(
                 label = "Addons",
             ),
             FloatingNavigationItem(
+                selected = false,
+                onClick = tabActions.onLiveClick,
+                icon = Icons.Filled.LiveTv,
+                label = "Ao vivo",
+            ),
+            FloatingNavigationItem(
                 selected = selectedTab == AppScreenTab.Settings,
                 onClick = { onTabSelected(AppScreenTab.Settings) },
                 label = stringResource(Res.string.compose_nav_profile),
@@ -165,6 +172,12 @@ internal fun MainTabsDestination(
                             onClick = tabActions.onAddonsSettingsClick,
                             icon = Icons.Filled.Extension,
                             contentDescription = "Addons",
+                        )
+                        NavItem(
+                            selected = false,
+                            onClick = tabActions.onLiveClick,
+                            icon = Icons.Filled.LiveTv,
+                            contentDescription = "Ao vivo",
                         )
                         NavItem(
                             selected = selectedTab == AppScreenTab.Settings,

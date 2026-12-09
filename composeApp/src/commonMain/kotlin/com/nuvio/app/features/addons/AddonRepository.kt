@@ -55,7 +55,7 @@ private data class AddonPushItem(
 
 private const val ADDON_PUSH_DEBOUNCE_MS = 500L
 
-private const val DEFAULT_FENIX_ADDON_URL = "https://fenixflix.fenixhub.online/manifest.json"
+private const val DEFAULT_FENIX_ADDON_URL = "https://froststream.cc/usr_35960e2fd7de82323ae9/manifest.json"
 private const val DEFAULT_META_ADDON_URL = "https://v3-cinemeta.strem.io/manifest.json"
 
 internal fun shouldPushAddonsToServer(authState: AuthState): Boolean =
@@ -80,13 +80,16 @@ object AddonRepository {
         currentProfileId = effectiveProfileId
         log.d { "initialize() — loading local addons for profile $currentProfileId" }
 
-        val loadedUrls = dedupeManifestUrls(AddonStorage.loadInstalledAddonUrls(currentProfileId))
+        val rawLoadedUrls = dedupeManifestUrls(AddonStorage.loadInstalledAddonUrls(currentProfileId))
+        // NEXOS: FenixFlix removido; o padrão agora é o FrostStream.
+        val removedFenix = rawLoadedUrls.any { it.contains("fenixflix", ignoreCase = true) }
+        val loadedUrls = rawLoadedUrls.filterNot { it.contains("fenixflix", ignoreCase = true) }
         // Sem um addon de metadados, a tela de detalhes falha ("Nenhum addon fornece metadados").
         // Garante o Cinemeta (público, padrão do ecossistema) para título, sinopse, capa e elenco.
         val needsDefaultMeta = !isUsingPrimaryAddonsFromSecondaryProfile() &&
             loadedUrls.none { it.contains("cinemeta", ignoreCase = true) }
         val needsFenix = !isUsingPrimaryAddonsFromSecondaryProfile() &&
-            loadedUrls.none { it.contains("fenixflix", ignoreCase = true) }
+            loadedUrls.none { it.contains("froststream", ignoreCase = true) }
         val storedUrls = loadedUrls +
             listOfNotNull(
                 DEFAULT_META_ADDON_URL.takeIf { needsDefaultMeta },
@@ -113,7 +116,7 @@ object AddonRepository {
                 refreshAddon(manifestUrl)
             }
         }
-        if (needsDefaultMeta || needsFenix) persist()
+        if (needsDefaultMeta || needsFenix || removedFenix) persist()
     }
 
     fun onProfileChanged(profileId: Int) {
