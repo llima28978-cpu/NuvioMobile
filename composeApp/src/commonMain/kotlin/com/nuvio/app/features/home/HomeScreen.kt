@@ -1,5 +1,7 @@
 package com.nuvio.app.features.home
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.MutatePriority
@@ -1273,7 +1275,7 @@ fun HomeScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             androidx.compose.material3.Icon(
-                                imageVector = androidx.compose.material.icons.Icons.Filled.LiveTv,
+                                imageVector = Icons.Filled.LiveTv,
                                 contentDescription = null,
                                 tint = androidx.compose.ui.graphics.Color(0xFFE5213B),
                             )

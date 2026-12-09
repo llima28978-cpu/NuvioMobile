@@ -250,8 +250,8 @@ open class MainActivity : AppCompatActivity() {
 
         setContent {
             CompositionLocalProvider(LocalGalleryPicker provides galleryPicker) {
-                NexosIntroOverlay {
-                    App()
+                NexosIntroOverlay { reportReady ->
+                    App(onAppReady = reportReady)
                 }
             }
         }

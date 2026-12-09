@@ -30,13 +30,29 @@ object NexosIntroState {
  * Toque na tela para pular.
  */
 @Composable
-fun NexosIntroOverlay(content: @Composable () -> Unit) {
+fun NexosIntroOverlay(content: @Composable (onAppReady: (Boolean) -> Unit) -> Unit) {
     var finished by rememberSaveable { mutableStateOf(false) }
+    var appReady by remember { mutableStateOf(false) }
+    var gaveUp by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(finished) {
+        if (finished) {
+            kotlinx.coroutines.delay(5000)
+            gaveUp = true
+        }
+    }
     Box(modifier = Modifier.fillMaxSize()) {
-        content()
+        content { appReady = it }
         com.nuvio.app.features.admin.NexosAnnouncementBanner(
             modifier = Modifier.align(androidx.compose.ui.Alignment.TopCenter).statusBarsPadding(),
         )
+        // Depois do vídeo, mantém tela preta até o app estar pronto (esconde qualquer flash azul/vermelho).
+        AnimatedVisibility(
+            visible = finished && !appReady && !gaveUp,
+            enter = androidx.compose.animation.EnterTransition.None,
+            exit = fadeOut(androidx.compose.animation.core.tween(400)),
+        ) {
+            Box(modifier = Modifier.fillMaxSize().background(Color.Black))
+        }
         AnimatedVisibility(visible = !finished, exit = fadeOut(androidx.compose.animation.core.tween(500))) {
             val context = LocalContext.current
             Box(

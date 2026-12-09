@@ -1,5 +1,7 @@
 package com.nuvio.app.features.settings
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AdminPanelSettings
 import com.nuvio.app.core.build.AppFeaturePolicy
 
 import androidx.compose.foundation.layout.Arrangement
@@ -667,7 +669,7 @@ private fun MobileSettingsScreen(
                                     SettingsNavigationRow(
                                         title = "PAINEL ADM",
                                         description = "Denúncias, usuários, avisos e addons",
-                                        icon = androidx.compose.material.icons.Icons.Filled.AdminPanelSettings,
+                                        icon = Icons.Filled.AdminPanelSettings,
                                         isTablet = false,
                                         accentOverride = androidx.compose.ui.graphics.Color(0xFFE5213B),
                                         onClick = { adminOpen = true },

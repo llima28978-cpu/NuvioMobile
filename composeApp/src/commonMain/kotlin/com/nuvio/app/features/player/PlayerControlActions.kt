@@ -164,7 +164,7 @@ internal fun PlayerControlActions(
             ) {
                 actions.forEach { action ->
                     PlayerLabeledAction(
-                        label = action.label ?: action.description,
+                        label = action.label,
                         description = action.description,
                         onClick = {
                             onInteraction()
@@ -201,7 +201,7 @@ internal fun PlayerControlActions(
 
 @Composable
 private fun PlayerLabeledAction(
-    label: String,
+    label: String?,
     description: String,
     onClick: () -> Unit,
     icon: ImageVector? = null,
@@ -223,13 +223,15 @@ private fun PlayerLabeledAction(
         } else if (icon != null) {
             Icon(icon, description, tint = Color.White, modifier = Modifier.size(18.dp))
         }
-        Text(
-            text = label,
-            color = Color.White,
-            fontSize = 12.sp,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-            maxLines = 1,
-        )
+        if (label != null) {
+            Text(
+                text = label,
+                color = Color.White,
+                fontSize = 12.sp,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                maxLines = 1,
+            )
+        }
     }
 }
 
@@ -299,23 +301,23 @@ internal fun playerControlActions(
         onEpisodesClick?.let {
             PlayerControlAction(
                 stringResource(Res.string.compose_player_episodes), it,
-                icon = Icons.Rounded.VideoLibrary, label = "Episódios",
+                icon = Icons.Rounded.VideoLibrary, label = null,
             )
         },
         onChaptersClick?.let {
             PlayerControlAction(
                 stringResource(Res.string.compose_player_chapters), it,
-                icon = Icons.AutoMirrored.Rounded.Toc, label = "Capítulos",
+                icon = Icons.AutoMirrored.Rounded.Toc, label = null,
             )
         },
         PlayerControlAction(
             "${stringResource(Res.string.compose_player_speed)} ${formatPlaybackSpeedLabel(playbackSnapshot.playbackSpeed)}",
             onSpeedClick, icon = Icons.Rounded.Speed,
-            label = formatPlaybackSpeedLabel(playbackSnapshot.playbackSpeed),
+            label = null,
         ),
         PlayerControlAction(
             stringResource(resizeMode.labelRes), onResizeModeClick,
-            icon = Icons.Rounded.AspectRatio, label = "Tela",
+            icon = Icons.Rounded.AspectRatio, label = null,
         ),
     )
 
