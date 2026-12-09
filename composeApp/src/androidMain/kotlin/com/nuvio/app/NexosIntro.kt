@@ -45,14 +45,6 @@ fun NexosIntroOverlay(content: @Composable (onAppReady: (Boolean) -> Unit) -> Un
         com.nuvio.app.features.admin.NexosAnnouncementBanner(
             modifier = Modifier.align(androidx.compose.ui.Alignment.TopCenter).statusBarsPadding(),
         )
-        // Depois do vídeo, mantém tela preta até o app estar pronto (esconde qualquer flash azul/vermelho).
-        AnimatedVisibility(
-            visible = finished && !appReady && !gaveUp,
-            enter = androidx.compose.animation.EnterTransition.None,
-            exit = fadeOut(androidx.compose.animation.core.tween(400)),
-        ) {
-            Box(modifier = Modifier.fillMaxSize().background(Color.Black))
-        }
         AnimatedVisibility(visible = !finished, exit = fadeOut(androidx.compose.animation.core.tween(500))) {
             val context = LocalContext.current
             Box(
