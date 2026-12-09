@@ -141,6 +141,20 @@ private fun AccountSettingsBody(
         }
 
         NexosChangePasswordCard()
+        val adminRole = com.nuvio.app.features.admin.rememberNexosAdminRole()
+        var adminOpen by remember { mutableStateOf(false) }
+        if (adminOpen) {
+            com.nuvio.app.features.admin.NexosAdminPanelDialog(
+                isOwner = adminRole == "owner",
+                onDismiss = { adminOpen = false },
+            )
+        }
+        if (adminRole != "user") {
+            NuvioPrimaryButton(
+                text = "Painel ADM",
+                onClick = { adminOpen = true },
+            )
+        }
 
         NuvioPrimaryButton(
             text = stringResource(Res.string.settings_account_sign_out),

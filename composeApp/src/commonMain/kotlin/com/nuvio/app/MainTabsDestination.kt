@@ -116,14 +116,6 @@ internal fun MainTabsDestination(
                 icon = Icons.Filled.Extension,
                 label = "Addons",
             ),
-            *(if (adminRole != "user") arrayOf<FloatingNavigationItem>(
-                FloatingNavigationItem(
-                    selected = false,
-                    onClick = { adminOpen = true },
-                    icon = Icons.Filled.AdminPanelSettings,
-                    label = "ADM",
-                ),
-            ) else emptyArray<FloatingNavigationItem>()),
             FloatingNavigationItem(
                 selected = selectedTab == AppScreenTab.Settings,
                 onClick = { onTabSelected(AppScreenTab.Settings) },
@@ -174,14 +166,6 @@ internal fun MainTabsDestination(
                             icon = Icons.Filled.Extension,
                             contentDescription = "Addons",
                         )
-                        if (adminRole != "user") {
-                            NavItem(
-                                selected = false,
-                                onClick = { adminOpen = true },
-                                icon = Icons.Filled.AdminPanelSettings,
-                                contentDescription = "ADM",
-                            )
-                        }
                         NavItem(
                             selected = selectedTab == AppScreenTab.Settings,
                             onClick = { onTabSelected(AppScreenTab.Settings) },
