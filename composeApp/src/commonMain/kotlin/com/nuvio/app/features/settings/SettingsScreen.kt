@@ -665,9 +665,6 @@ private fun MobileSettingsScreen(
                                 )
                             }
                             androidx.compose.foundation.layout.Column {
-                                com.nuvio.app.features.nexosnotify.NexosNotificationsCard(
-                                    modifier = Modifier.padding(vertical = 6.dp),
-                                )
                                 if (adminRole != "user") {
                                     SettingsGroup(isTablet = false) {
                                         SettingsNavigationRow(

@@ -161,6 +161,7 @@ fun HomeScreen(
 
     // NEXOS: mantém a tela inicial atualizada (filmes e séries novos) sem precisar reabrir o app.
     LaunchedEffect(Unit) {
+        runCatching { com.nuvio.app.features.notifications.EpisodeReleaseNotificationPlatform.requestAuthorization() }
         kotlinx.coroutines.delay(3_000)
         while (true) {
             val addons = AddonRepository.uiState.value.addons.enabledAddons()
@@ -1251,7 +1252,7 @@ fun HomeScreen(
                                         entries = section.items.take(HOME_CATALOG_PREVIEW_LIMIT),
                                         modifier = Modifier.padding(bottom = 12.dp),
                                         sectionPadding = homeSectionPadding,
-                                        onViewAllClick = if (section.canOpenCatalog(HOME_CATALOG_PREVIEW_LIMIT)) {
+                                        onViewAllClick = if (section.canOpenCatalog(HOME_CATALOG_PREVIEW_LIMIT) && !section.items.any { it.type.equals("tv", ignoreCase = true) }) {
                                             onCatalogClick?.let { { it(section) } }
                                         } else {
                                             null
