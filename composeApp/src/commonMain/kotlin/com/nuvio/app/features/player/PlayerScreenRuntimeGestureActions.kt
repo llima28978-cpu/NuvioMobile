@@ -202,8 +202,11 @@ internal fun PlayerScreenRuntime.setPlaybackPlaying(playing: Boolean) {
     publishPartyPlayback(positionMs = if (restart) 0L else positionMs)
 }
 
+internal val PlayerScreenRuntime.nexosIsLiveStream: Boolean
+    get() = (args.contentType ?: args.parentMetaType).equals("tv", ignoreCase = true)
+
 internal fun PlayerScreenRuntime.seekBy(offsetMs: Long) {
-    if (com.nuvio.app.features.admin.NexosLive.playing) return
+    if (nexosIsLiveStream) return
     val fromMs = pendingSeekTarget
         ?.takeIf { (_, mark) -> mark.elapsedNow() < PendingSeekWindow }
         ?.first
@@ -245,6 +248,7 @@ internal fun PlayerScreenRuntime.handleDoubleTapSeek(direction: PlayerSeekDirect
             maxDurationMs?.let { unclamped.coerceAtMost(it) } ?: unclamped
         }
     }
+    if (nexosIsLiveStream) return
     val targetPositionMs = if (isPartyControlLocked) ownSeekTarget(requestedPositionMs) ?: return else requestedPositionMs
     accumulatedSeekState = nextState
     lastManualSkipSeekPositions = currentPositionMs to targetPositionMs
@@ -365,6 +369,7 @@ internal fun PlayerScreenRuntime.rememberSurfaceGestureCallbacks(): PlayerSurfac
         currentPositionMs = rememberUpdatedState(playbackSnapshot.positionMs.coerceAtLeast(0L)),
         currentDurationMs = rememberUpdatedState(playbackSnapshot.durationMs),
         commitHorizontalSeek = rememberUpdatedState { requestedPositionMs: Long ->
+            if (nexosIsLiveStream) return@rememberUpdatedState
             val targetPositionMs = if (isPartyControlLocked) {
                 ownSeekTarget(requestedPositionMs) ?: return@rememberUpdatedState
             } else {

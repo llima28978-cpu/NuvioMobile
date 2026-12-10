@@ -606,7 +606,7 @@ private fun CenterControls(
             icon = Icons.Rounded.Replay10,
             contentDescription = stringResource(Res.string.compose_player_seek_back_10),
             metrics = metrics,
-            onClick = onSeekBack,
+            onClick = { if (!com.nuvio.app.features.admin.NexosLive.playing) onSeekBack() },
             modifier = if (com.nuvio.app.features.admin.NexosLive.playing) Modifier.alpha(0f) else Modifier,
         )
         PlayPauseControlButton(
@@ -619,7 +619,7 @@ private fun CenterControls(
             icon = Icons.Rounded.Forward10,
             contentDescription = stringResource(Res.string.compose_player_seek_forward_10),
             metrics = metrics,
-            onClick = onSeekForward,
+            onClick = { if (!com.nuvio.app.features.admin.NexosLive.playing) onSeekForward() },
             modifier = if (com.nuvio.app.features.admin.NexosLive.playing) Modifier.alpha(0f) else Modifier,
         )
     }
