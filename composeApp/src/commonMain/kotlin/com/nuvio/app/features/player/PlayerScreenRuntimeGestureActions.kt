@@ -203,6 +203,7 @@ internal fun PlayerScreenRuntime.setPlaybackPlaying(playing: Boolean) {
 }
 
 internal fun PlayerScreenRuntime.seekBy(offsetMs: Long) {
+    if (com.nuvio.app.features.admin.NexosLive.playing) return
     val fromMs = pendingSeekTarget
         ?.takeIf { (_, mark) -> mark.elapsedNow() < PendingSeekWindow }
         ?.first

@@ -374,6 +374,11 @@ private fun PlayerScreenRuntime.RenderPlayerControls(
     val partyState by PartyRepository.state.collectAsStateWithLifecycle()
     val castState by com.nuvio.app.features.cast.NexosCast.state.collectAsStateWithLifecycle()
     val partyActive = castState.connectedName != null
+    val nexosIsLive = (args.contentType ?: args.parentMetaType).equals("tv", ignoreCase = true)
+    androidx.compose.runtime.DisposableEffect(nexosIsLive) {
+        com.nuvio.app.features.admin.NexosLive.playing = nexosIsLive
+        onDispose { com.nuvio.app.features.admin.NexosLive.playing = false }
+    }
     val playerBadges = rememberPlayerBadges()
     LaunchedEffect(folded) {
         if (folded) {

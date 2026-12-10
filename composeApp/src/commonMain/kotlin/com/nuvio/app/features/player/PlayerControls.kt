@@ -51,6 +51,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -519,7 +520,7 @@ private fun PlayerHeader(
                     }
                     if (onPartyClick != null) {
                         PlayerHeaderIconButton(
-                            icon = Icons.Rounded.Cast,
+                            icon = com.nuvio.app.features.cast.NexosCastIcon,
                             contentDescription = "Transmitir para a TV",
                             buttonSize = metrics.headerIconSize + 16.dp,
                             iconSize = metrics.headerIconSize,
@@ -606,6 +607,7 @@ private fun CenterControls(
             contentDescription = stringResource(Res.string.compose_player_seek_back_10),
             metrics = metrics,
             onClick = onSeekBack,
+            modifier = if (com.nuvio.app.features.admin.NexosLive.playing) Modifier.alpha(0f) else Modifier,
         )
         PlayPauseControlButton(
             isPlaying = snapshot.isPlaying,
@@ -618,6 +620,7 @@ private fun CenterControls(
             contentDescription = stringResource(Res.string.compose_player_seek_forward_10),
             metrics = metrics,
             onClick = onSeekForward,
+            modifier = if (com.nuvio.app.features.admin.NexosLive.playing) Modifier.alpha(0f) else Modifier,
         )
     }
 }
@@ -628,9 +631,10 @@ private fun SideControlButton(
     contentDescription: String,
     metrics: PlayerLayoutMetrics,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .clip(CircleShape)
             .clickable(onClick = onClick)
             .padding(metrics.sideButtonPadding),
@@ -809,7 +813,7 @@ internal fun PlayerSeekBar(
             state = seekState,
             onValueChange = { value -> onScrubChange(value.toLong()) },
             onValueChangeFinished = { onScrubFinished(displayedPositionMs.coerceIn(0L, seekDurationMs)) },
-            enabled = durationMs > 0L,
+            enabled = durationMs > 0L && !com.nuvio.app.features.admin.NexosLive.playing,
             track = { sliderState -> PlayerProgressTrack(sliderState, chapters, durationMs) },
         )
         Row(
