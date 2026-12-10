@@ -159,7 +159,7 @@ internal fun PlayerControlActions(
         ) {
             Row(
                 modifier = Modifier.weight(1f).horizontalScroll(scrollState),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 actions.forEach { action ->
@@ -211,23 +211,21 @@ private fun PlayerLabeledAction(
     Row(
         modifier = Modifier
             .clip(shape)
-            .background(Color.Black.copy(alpha = 0.55f))
-            .border(1.dp, Color.White.copy(alpha = 0.28f), shape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 10.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (painter != null) {
-            Icon(painter, description, tint = Color.White, modifier = Modifier.size(18.dp))
+            Icon(painter, description, tint = Color.White, modifier = Modifier.size(20.dp))
         } else if (icon != null) {
-            Icon(icon, description, tint = Color.White, modifier = Modifier.size(18.dp))
+            Icon(icon, description, tint = Color.White, modifier = Modifier.size(20.dp))
         }
         if (label != null) {
             Text(
                 text = label,
                 color = Color.White,
-                fontSize = 12.sp,
+                fontSize = 14.sp,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                 maxLines = 1,
             )
@@ -272,12 +270,6 @@ internal fun playerControlActions(
     onSkipOpeningClick: (() -> Unit)? = null,
 ): List<PlayerControlAction> =
     listOfNotNull(
-        onNextEpisodeClick?.let {
-            PlayerControlAction(
-                stringResource(Res.string.player_next_episode), it,
-                icon = Icons.Rounded.SkipNext, label = "Próximo ep.",
-            )
-        },
         onSkipOpeningClick?.let {
             PlayerControlAction(
                 "Pular abertura", it,
@@ -291,33 +283,39 @@ internal fun playerControlActions(
             )
         },
         PlayerControlAction(
-            stringResource(Res.string.compose_player_subtitles), onSubtitleClick,
-            icon = Icons.Rounded.Subtitles, label = "Legendas",
+            "${stringResource(Res.string.compose_player_speed)} ${formatPlaybackSpeedLabel(playbackSnapshot.playbackSpeed)}",
+            onSpeedClick, icon = Icons.Rounded.Speed,
+            label = "Velocidade (${formatPlaybackSpeedLabel(playbackSnapshot.playbackSpeed)})",
         ),
         PlayerControlAction(
             stringResource(Res.string.compose_player_audio), onAudioClick,
             icon = Icons.Rounded.Audiotrack, label = "Áudio",
         ),
+        PlayerControlAction(
+            stringResource(Res.string.compose_player_subtitles), onSubtitleClick,
+            icon = Icons.Rounded.Subtitles, label = "Legendas",
+        ),
         onEpisodesClick?.let {
             PlayerControlAction(
                 stringResource(Res.string.compose_player_episodes), it,
-                icon = Icons.Rounded.VideoLibrary, label = null,
+                icon = Icons.Rounded.VideoLibrary, label = "Episódio",
+            )
+        },
+        onNextEpisodeClick?.let {
+            PlayerControlAction(
+                stringResource(Res.string.player_next_episode), it,
+                icon = Icons.Rounded.SkipNext, label = "Próximo episódio",
             )
         },
         onChaptersClick?.let {
             PlayerControlAction(
                 stringResource(Res.string.compose_player_chapters), it,
-                icon = Icons.AutoMirrored.Rounded.Toc, label = null,
+                icon = Icons.AutoMirrored.Rounded.Toc, label = "Capítulos",
             )
         },
         PlayerControlAction(
-            "${stringResource(Res.string.compose_player_speed)} ${formatPlaybackSpeedLabel(playbackSnapshot.playbackSpeed)}",
-            onSpeedClick, icon = Icons.Rounded.Speed,
-            label = null,
-        ),
-        PlayerControlAction(
             stringResource(resizeMode.labelRes), onResizeModeClick,
-            icon = Icons.Rounded.AspectRatio, label = null,
+            icon = Icons.Rounded.AspectRatio, label = "Tela",
         ),
     )
 
