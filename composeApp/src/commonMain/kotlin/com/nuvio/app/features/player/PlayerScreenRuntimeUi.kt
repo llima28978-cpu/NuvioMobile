@@ -372,7 +372,8 @@ private fun PlayerScreenRuntime.RenderPlayerControls(
 ) {
     val isInPip = rememberIsInPictureInPicture()
     val partyState by PartyRepository.state.collectAsStateWithLifecycle()
-    val partyActive = partyState.party != null
+    val castState by com.nuvio.app.features.cast.NexosCast.state.collectAsStateWithLifecycle()
+    val partyActive = castState.connectedName != null
     val playerBadges = rememberPlayerBadges()
     LaunchedEffect(folded) {
         if (folded) {
@@ -418,7 +419,7 @@ private fun PlayerScreenRuntime.RenderPlayerControls(
                 flushWatchProgress()
                 args.onBack()
             },
-            onPartyClick = null, // NEXOS: sessão em grupo removida do player
+            onPartyClick = if (com.nuvio.app.features.cast.NexosCast.backend != null) { { showCastPicker = true } } else null,
 
             partyActive = partyActive,
             onTogglePlayback = { togglePlayback() },
@@ -535,6 +536,24 @@ private fun PlayerScreenRuntime.RenderPlayerControls(
             modifier = modifier,
         )
     }
+    com.nuvio.app.features.cast.NexosCastHost(
+        showPicker = showCastPicker,
+        onDismissPicker = { showCastPicker = false },
+        sourceUrl = activeSourceUrl,
+        title = title,
+        poster = poster,
+        sourceNeedsHeaders = args.sourceHeaders.isNotEmpty(),
+        currentPositionMs = { playbackSnapshot.positionMs },
+        onPauseLocal = { playerController?.pause() },
+        onResumeLocal = { pos ->
+            playerController?.seekTo(pos)
+            playerController?.play()
+        },
+        onBack = {
+            flushWatchProgress()
+            args.onBack()
+        },
+    )
 }
 
 @Composable

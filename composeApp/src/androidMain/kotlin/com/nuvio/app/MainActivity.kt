@@ -174,6 +174,9 @@ open class MainActivity : AppCompatActivity() {
             override fun putString(key: String, value: String) { sp.edit().putString(key, value).apply() }
         }
         com.nuvio.app.features.nexosnotify.NexosNotifyAndroid.install(applicationContext)
+        com.nuvio.app.features.cast.NexosCast.backend = runCatching {
+            com.nuvio.app.features.cast.NexosCastAndroid(applicationContext)
+        }.getOrNull()
         enableEdgeToEdge(
             navigationBarStyle = SystemBarStyle.dark(
                 scrim = 0xFF020404.toInt(),

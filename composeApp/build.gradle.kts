@@ -492,6 +492,8 @@ kotlin {
                 implementation(libs.androidx.activity.compose)
                 implementation(libs.androidx.core.splashscreen)
                 implementation(libs.androidx.work.runtime)
+                implementation("com.google.android.gms:play-services-cast-framework:21.5.0")
+                implementation("androidx.mediarouter:mediarouter:1.7.0")
                 implementation(libs.coil.gif)
                 implementation("androidx.recyclerview:recyclerview:1.4.0")
                 implementation("com.squareup.okhttp3:okhttp:4.12.0")
