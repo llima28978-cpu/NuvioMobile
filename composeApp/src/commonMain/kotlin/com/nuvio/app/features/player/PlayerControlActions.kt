@@ -86,8 +86,8 @@ internal fun PlayerToolbar(
         }
         if (onPartyClick != null) {
             PlayerAction(
-                description = stringResource(Res.string.party_title),
-                icon = Icons.Rounded.Groups,
+                description = "Transmitir para a TV",
+                icon = com.nuvio.app.features.cast.NexosCastIcon,
                 onClick = onPartyClick,
                 tint = if (partyActive) MaterialTheme.colorScheme.primary else Color.White,
             )

@@ -221,7 +221,7 @@ internal fun FoldControls(
             )
             if (onPartyClick != null) {
                 IconTile(
-                    icon = Icons.Rounded.Groups,
+                    icon = com.nuvio.app.features.cast.NexosCastIcon,
                     description = stringResource(Res.string.party_title),
                     onClick = interact(onPartyClick),
                     tint = if (partyActive) MaterialTheme.colorScheme.primary else Color.White,
@@ -485,6 +485,7 @@ private fun TimelineRow(
             displayedPositionMs = displayedPositionMs,
             onScrubChange = onScrubChange,
             onScrubFinished = onScrubFinished,
+            enabled = !com.nuvio.app.features.admin.NexosLive.playing,
             modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
         )
         TimeLabel(

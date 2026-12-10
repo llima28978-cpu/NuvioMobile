@@ -363,6 +363,7 @@ internal fun PlayerControlsShell(
                             onScrubFinished(it)
                         },
                         chapters = chapters,
+                        enabled = !com.nuvio.app.features.admin.NexosLive.playing,
                     )
                     PlayerControlActions(
                         playbackSnapshot = playbackSnapshot,
