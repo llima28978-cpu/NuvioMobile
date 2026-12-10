@@ -113,6 +113,48 @@ fun NexosNotificationsCard(modifier: Modifier = Modifier) {
     }
 }
 
+/** Sininho no canto superior da tela, com contador de não lidas. */
+@Composable
+fun NexosNotificationsBell(modifier: Modifier = Modifier) {
+    LaunchedEffect(Unit) { NexosNotificationCenter.reload() }
+    val items by NexosNotificationCenter.items.collectAsState()
+    val unread = items.count { !it.read }
+    var open by remember { mutableStateOf(false) }
+    LaunchedEffect(open) {
+        if (open) runCatching { com.nuvio.app.features.notifications.EpisodeReleaseNotificationPlatform.requestAuthorization() }
+    }
+    if (open) NexosNotificationsDialog(onDismiss = { open = false })
+    Box(modifier = modifier) {
+        Box(
+            modifier = Modifier
+                .size(42.dp)
+                .clip(CircleShape)
+                .background(Color.Black.copy(alpha = 0.5f))
+                .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape)
+                .clickable { open = true },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Filled.Notifications, contentDescription = "Notificações", tint = Color.White, modifier = Modifier.size(22.dp))
+        }
+        if (unread > 0) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .clip(CircleShape)
+                    .background(NxRed)
+                    .padding(horizontal = 5.dp, vertical = 1.dp),
+            ) {
+                Text(
+                    if (unread > 99) "99+" else unread.toString(),
+                    color = Color.White,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        }
+    }
+}
+
 @Composable
 fun NexosNotificationsDialog(onDismiss: () -> Unit) {
     val items by NexosNotificationCenter.items.collectAsState()
