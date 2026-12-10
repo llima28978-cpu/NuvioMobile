@@ -1258,6 +1258,21 @@ fun HomeScreen(
                         disintegrationRequest = continueWatchingDisintegrationRequest,
                     )
 
+                    if (forYouSection != null) {
+                        item(key = "nexos_para_voce", contentType = "catalog") {
+                            HomeCatalogRowSection(
+                                section = forYouSection,
+                                entries = forYouSection.items,
+                                modifier = Modifier.padding(bottom = 12.dp),
+                                sectionPadding = homeSectionPadding,
+                                onViewAllClick = null,
+                                watchedKeys = watchedUiState.watchedKeys,
+                                fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
+                                onPosterClick = onPosterClick,
+                                onPosterLongClick = onPosterLongClick,
+                            )
+                        }
+                    }
                     keyedEnabledHomeItems.forEach { keyedSettingsItem ->
                         val settingsItem = keyedSettingsItem.value
                         if (settingsItem.isCollection) {
@@ -1294,21 +1309,6 @@ fun HomeScreen(
                                     )
                                 }
                             }
-                        }
-                    }
-                    if (forYouSection != null) {
-                        item(key = "nexos_para_voce", contentType = "catalog") {
-                            HomeCatalogRowSection(
-                                section = forYouSection,
-                                entries = forYouSection.items,
-                                modifier = Modifier.padding(bottom = 12.dp),
-                                sectionPadding = homeSectionPadding,
-                                onViewAllClick = null,
-                                watchedKeys = watchedUiState.watchedKeys,
-                                fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
-                                onPosterClick = onPosterClick,
-                                onPosterLongClick = onPosterLongClick,
-                            )
                         }
                     }
                     item(key = "nexos_live_entry", contentType = "live") {
