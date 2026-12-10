@@ -89,6 +89,11 @@ val NexosBrightnessIcon: ImageVector by lazy {
 
 /** Último nível de brilho/volume (0..1), compartilhado entre os gestos e as barras laterais. */
 object NexosLevels {
+    /** true enquanto as barras fixas estão na tela (evita mostrar duas barras). */
+    private val pv = androidx.compose.runtime.mutableStateOf(false)
+    var persistentVisible: Boolean
+        get() = pv.value
+        set(value) { pv.value = value }
     private val b = androidx.compose.runtime.mutableFloatStateOf(-1f)
     private val v = androidx.compose.runtime.mutableFloatStateOf(-1f)
     var brightness: Float
@@ -105,6 +110,10 @@ internal fun BoxScope.NexosSideLevels(
     controller: PlayerGestureController,
     onInteraction: () -> Unit = {},
 ) {
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        NexosLevels.persistentVisible = true
+        onDispose { NexosLevels.persistentVisible = false }
+    }
     NexosLevelBar(
         modifier = Modifier.align(Alignment.CenterStart).padding(start = 18.dp),
         iconFor = { NexosBrightnessIcon },
@@ -185,6 +194,7 @@ private fun NexosLevelBar(
 /** Indicador (ícone + barra) mostrado enquanto o gesto de brilho/volume está ativo. */
 @Composable
 internal fun NexosGestureLevel(isBrightness: Boolean, level: Float, muted: Boolean, modifier: Modifier = Modifier) {
+    if (NexosLevels.persistentVisible) return
     val lv = level.coerceIn(0f, 1f)
     Column(
         modifier = modifier,
