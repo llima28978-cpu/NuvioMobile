@@ -107,10 +107,28 @@ fun CatalogScreen(
     var observedOfflineState by remember { mutableStateOf(false) }
     val isLiveCatalog = title == "Ao vivo"
     var channelQuery by remember { mutableStateOf("") }
-    val shownItems = remember(uiState.items, channelQuery, isLiveCatalog) {
+    var genreFilter by remember(target) { mutableStateOf<String?>(null) }
+    var yearFilter by remember(target) { mutableStateOf<String?>(null) }
+    var ratingFilter by remember(target) { mutableStateOf<Double?>(null) }
+    fun yearOf(m: MetaPreview): String? =
+        Regex("(19|20)\\d{2}").find(m.releaseInfo ?: m.rawReleaseDate ?: "")?.value
+    val genreOptions = remember(uiState.items) {
+        uiState.items.flatMap { it.genres }.groupingBy { it }.eachCount()
+            .entries.sortedByDescending { it.value }.take(25).map { it.key }
+    }
+    val yearOptions = remember(uiState.items) {
+        uiState.items.mapNotNull { yearOf(it) }.distinct().sortedDescending().take(30)
+    }
+    val shownItems = remember(uiState.items, channelQuery, isLiveCatalog, genreFilter, yearFilter, ratingFilter) {
         val q = channelQuery.trim()
-        if (!isLiveCatalog || q.isEmpty()) uiState.items
-        else uiState.items.filter { it.name.contains(q, ignoreCase = true) }
+        if (isLiveCatalog) {
+            if (q.isEmpty()) uiState.items
+            else uiState.items.filter { it.name.contains(q, ignoreCase = true) }
+        } else uiState.items.filter { m ->
+            (genreFilter == null || m.genres.any { it == genreFilter }) &&
+                (yearFilter == null || yearOf(m) == yearFilter) &&
+                (ratingFilter == null || (m.imdbRating?.toDoubleOrNull() ?: 0.0) >= ratingFilter!!)
+        }
     }
 
     LaunchedEffect(target, homeCatalogSettingsUiState.hideUnreleasedContent) {
@@ -198,6 +216,21 @@ fun CatalogScreen(
                             placeholder = { Text("Pesquisar canal") },
                             shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
                         )
+                    }
+                }
+                if (!isLiveCatalog && uiState.items.isNotEmpty() && (genreOptions.isNotEmpty() || yearOptions.isNotEmpty())) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        androidx.compose.foundation.layout.Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            NexosFilterChip("Gênero", genreFilter, genreOptions, { genreFilter = it })
+                            NexosFilterChip("Ano", yearFilter, yearOptions, { yearFilter = it })
+                            NexosFilterChip(
+                                "Nota", ratingFilter?.let { "${it.toInt()}+" },
+                                listOf("9+", "8+", "7+", "6+"),
+                            ) { ratingFilter = it?.removeSuffix("+")?.toDoubleOrNull() }
+                        }
                     }
                 }
                 if (uiState.items.isEmpty() && uiState.isLoading) {
@@ -456,3 +489,33 @@ private fun catalogGridColumnsForWidth(screenWidth: Dp): Int =
         screenWidth >= 840.dp -> 4
         else -> 3
     }
+
+
+@Composable
+private fun NexosFilterChip(
+    label: String,
+    selected: String?,
+    options: List<String>,
+    onSelect: (String?) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        androidx.compose.material3.FilterChip(
+            selected = selected != null,
+            onClick = { open = true },
+            label = { Text(selected ?: label) },
+        )
+        androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            androidx.compose.material3.DropdownMenuItem(
+                text = { Text("Todos") },
+                onClick = { onSelect(null); open = false },
+            )
+            options.forEach { opt ->
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text(opt) },
+                    onClick = { onSelect(opt); open = false },
+                )
+            }
+        }
+    }
+}

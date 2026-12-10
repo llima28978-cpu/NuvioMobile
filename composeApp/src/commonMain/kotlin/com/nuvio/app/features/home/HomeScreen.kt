@@ -957,6 +957,36 @@ fun HomeScreen(
     val sectionsMap = remember(homeUiState.sections) {
         homeUiState.sections.associateBy(HomeCatalogSection::key)
     }
+    val nexosLibraryItems by remember {
+        com.nuvio.app.features.library.LibraryRepository.ensureLoaded()
+        com.nuvio.app.features.library.LibraryRepository.uiState
+    }.collectAsStateWithLifecycle()
+    val forYouSection = remember(homeUiState.sections, nexosLibraryItems.items) {
+        val libKeys = nexosLibraryItems.items.map { "${it.type}:${it.id}" }.toSet()
+        val topGenres = nexosLibraryItems.items.flatMap { it.genres }
+            .groupingBy { it.lowercase() }.eachCount()
+            .entries.sortedByDescending { it.value }.take(4).map { it.key }.toSet()
+        val pool = homeUiState.sections
+            .filter { sec -> !sec.items.any { it.type.equals("tv", true) } }
+            .flatMap { it.items }
+            .filter { it.poster != null && it.stableKey() !in libKeys }
+            .distinctBy { it.stableKey() }
+        if (pool.isEmpty() || nexosLibraryItems.items.isEmpty()) null
+        else {
+            val ranked = pool.sortedByDescending { m ->
+                val g = m.genres.count { it.lowercase() in topGenres }
+                g * 10.0 + (m.imdbRating?.toDoubleOrNull() ?: 0.0)
+            }.take(20)
+            homeUiState.sections.firstOrNull()?.copy(
+                key = "nexos_para_voce",
+                title = "Para você",
+                subtitle = "Baseado nos seus favoritos",
+                items = ranked,
+                availableItemCount = ranked.size,
+                hasMore = false,
+            )
+        }
+    }
     val enabledHomeItems = remember(homeSettingsUiState.items) {
         homeSettingsUiState.items.filter { it.enabled }
     }
@@ -1264,6 +1294,21 @@ fun HomeScreen(
                                     )
                                 }
                             }
+                        }
+                    }
+                    if (forYouSection != null) {
+                        item(key = "nexos_para_voce", contentType = "catalog") {
+                            HomeCatalogRowSection(
+                                section = forYouSection,
+                                entries = forYouSection.items,
+                                modifier = Modifier.padding(bottom = 12.dp),
+                                sectionPadding = homeSectionPadding,
+                                onViewAllClick = null,
+                                watchedKeys = watchedUiState.watchedKeys,
+                                fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
+                                onPosterClick = onPosterClick,
+                                onPosterLongClick = onPosterLongClick,
+                            )
                         }
                     }
                     item(key = "nexos_live_entry", contentType = "live") {
