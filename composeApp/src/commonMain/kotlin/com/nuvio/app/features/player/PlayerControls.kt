@@ -226,6 +226,9 @@ internal fun PlayerControlsShell(
                 .fillMaxSize()
                 .padding(horizontal = horizontalSafePadding),
         ) {
+            if (showPlaybackControls && !isLocked && gestureController != null) {
+                NexosSideLevels(controller = gestureController)
+            }
             if (useLegacyLayout) {
                 PlayerHeader(
                     title = title,
