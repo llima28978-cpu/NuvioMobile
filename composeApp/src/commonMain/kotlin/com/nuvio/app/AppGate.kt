@@ -307,26 +307,9 @@ internal fun AppGate(
             return
         }
 
-        rememberedStartupProfile(profiles)?.let { profile ->
-            selectProfile(profile, sync = syncOnEnter)
-            gateScreen = AppGateScreen.Main.name
-            autoSkipProfileSelection = false
-            return
-        }
-
-        autoSkipProfileSelection = true
-        if (profiles.size == 1) {
-            val onlyProfile = profiles.first()
-            if (onlyProfile.pinEnabled) {
-                gateScreen = AppGateScreen.ProfileSelection.name
-                return
-            }
-            selectProfile(onlyProfile, sync = syncOnEnter)
-            gateScreen = AppGateScreen.Main.name
-            autoSkipProfileSelection = false
-        } else {
-            gateScreen = AppGateScreen.ProfileSelection.name
-        }
+        // Estilo Netflix: sempre mostra a tela de perfis ao entrar.
+        autoSkipProfileSelection = false
+        gateScreen = AppGateScreen.ProfileSelection.name
     }
 
     LaunchedEffect(authState, networkStatusUiState.condition, profileState.profiles) {

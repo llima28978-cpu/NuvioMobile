@@ -176,7 +176,15 @@ fun HomeScreen(
     val addonSignals by AddonRepository.uiState.collectMappedAsState { state ->
         state.addons.enabledAddons().toHomeAddonSignals()
     }
-    val homeUiState by HomeRepository.uiState.collectAsStateWithLifecycle()
+    val homeUiStateRaw by HomeRepository.uiState.collectAsStateWithLifecycle()
+    val nexosKidsMode = com.nuvio.app.features.profiles.rememberKidsMode()
+    val homeUiState = remember(homeUiStateRaw, nexosKidsMode) {
+        if (!nexosKidsMode) homeUiStateRaw
+        else homeUiStateRaw.copy(
+            heroItems = com.nuvio.app.features.profiles.NexosKids.filter(homeUiStateRaw.heroItems),
+            sections = com.nuvio.app.features.profiles.NexosKids.filterSections(homeUiStateRaw.sections),
+        )
+    }
     HomeHeroMetaLoadEffect(homeUiState.heroItems)
     val homeSettingsUiState by remember {
         HomeCatalogSettingsRepository.snapshot()
@@ -1311,7 +1319,7 @@ fun HomeScreen(
                             }
                         }
                     }
-                    item(key = "nexos_live_entry", contentType = "live") {
+                    if (!nexosKidsMode) item(key = "nexos_live_entry", contentType = "live") {
                         val liveShape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)
                         androidx.compose.foundation.layout.Row(
                             modifier = Modifier

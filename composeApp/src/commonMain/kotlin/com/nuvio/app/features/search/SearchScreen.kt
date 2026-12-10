@@ -120,7 +120,12 @@ fun SearchScreen(
     }
 
     val addonsUiState by AddonRepository.uiState.collectAsStateWithLifecycle()
-    val uiState by SearchRepository.uiState.collectAsStateWithLifecycle()
+    val uiStateRaw by SearchRepository.uiState.collectAsStateWithLifecycle()
+    val nexosKidsMode = com.nuvio.app.features.profiles.rememberKidsMode()
+    val uiState = remember(uiStateRaw, nexosKidsMode) {
+        if (!nexosKidsMode) uiStateRaw
+        else uiStateRaw.copy(sections = com.nuvio.app.features.profiles.NexosKids.filterSections(uiStateRaw.sections))
+    }
     val discoverUiState by SearchRepository.discoverUiState.collectAsStateWithLifecycle()
     val homeCatalogSettingsUiState by remember {
         HomeCatalogSettingsRepository.snapshot()

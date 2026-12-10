@@ -78,6 +78,7 @@ fun ProfileEditScreen(
     var selectedBackgroundId by rememberSaveable { mutableStateOf(currentProfile?.profileBackgroundId) }
     var selectedBackgroundUrl by rememberSaveable { mutableStateOf(currentProfile?.profileBackgroundUrl) }
     var usesPrimaryAddons by rememberSaveable { mutableStateOf(currentProfile?.usesPrimaryAddons ?: false) }
+    var isKidsProfile by rememberSaveable { mutableStateOf(NexosKids.isKids(currentProfile?.profileIndex)) }
     var isSaving by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var showPinSetup by remember { mutableStateOf(false) }
@@ -130,6 +131,8 @@ fun ProfileEditScreen(
                 isNew = isNew,
                 profileIndex = currentProfile?.profileIndex,
                 usesPrimaryAddons = usesPrimaryAddons,
+                isKidsProfile = isKidsProfile,
+                onKidsChange = { isKidsProfile = it },
                 onNameChange = { name = it },
                 onUsesPrimaryAddonsChange = { usesPrimaryAddons = it },
                 selectedAvatar = visibleAvatarItem,
@@ -275,6 +278,8 @@ fun ProfileEditScreen(
                     isSaving = true
                     scope.launch {
                         val avatarColorHex = visibleAvatarItem?.bgColor ?: fallbackColorHex
+                        val kidsIndex = if (isNew) NexosKids.nextNewIndex(ProfileRepository.state.value.profiles) else currentProfile!!.profileIndex
+                        if (kidsIndex != null) NexosKids.setKids(kidsIndex, isKidsProfile)
                         if (isNew) {
                             ProfileRepository.createProfile(
                                 name = name,
@@ -377,6 +382,8 @@ private fun ProfileIdentityCard(
     isNew: Boolean,
     profileIndex: Int?,
     usesPrimaryAddons: Boolean,
+    isKidsProfile: Boolean,
+    onKidsChange: (Boolean) -> Unit,
     onNameChange: (String) -> Unit,
     onUsesPrimaryAddonsChange: (Boolean) -> Unit,
     selectedAvatar: AvatarCatalogItem?,
@@ -501,6 +508,12 @@ private fun ProfileIdentityCard(
                 description = stringResource(Res.string.profile_use_primary_addons_description),
                 checked = usesPrimaryAddons,
                 onCheckedChange = onUsesPrimaryAddonsChange,
+            )
+            ProfileOptionRow(
+                title = "Perfil infantil",
+                description = "Esconde filmes e séries adultos e o Ao vivo. Ative o PIN nos outros perfis para a criança não trocar.",
+                checked = isKidsProfile,
+                onCheckedChange = onKidsChange,
             )
         }
     }

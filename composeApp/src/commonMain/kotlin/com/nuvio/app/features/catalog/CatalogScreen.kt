@@ -114,6 +114,7 @@ fun CatalogScreen(
         )
     }
     var onlyFavs by remember { mutableStateOf(false) }
+    val nexosKidsMode = com.nuvio.app.features.profiles.rememberKidsMode()
     var genreFilter by remember(target) { mutableStateOf<String?>(null) }
     var yearFilter by remember(target) { mutableStateOf<String?>(null) }
     var ratingFilter by remember(target) { mutableStateOf<Double?>(null) }
@@ -126,7 +127,7 @@ fun CatalogScreen(
     val yearOptions = remember(uiState.items) {
         uiState.items.mapNotNull { yearOf(it) }.distinct().sortedDescending().take(30)
     }
-    val shownItems = remember(uiState.items, channelQuery, isLiveCatalog, genreFilter, yearFilter, ratingFilter, liveFavs, onlyFavs) {
+    val shownItems = remember(uiState.items, channelQuery, isLiveCatalog, genreFilter, yearFilter, ratingFilter, liveFavs, onlyFavs, nexosKidsMode) {
         val q = channelQuery.trim()
         if (isLiveCatalog) {
             val base = if (q.isEmpty()) uiState.items
@@ -134,7 +135,8 @@ fun CatalogScreen(
             val filtered = if (onlyFavs) base.filter { it.id in liveFavs } else base
             filtered.sortedByDescending { it.id in liveFavs }
         } else uiState.items.filter { m ->
-            (genreFilter == null || m.genres.any { it == genreFilter }) &&
+            (!nexosKidsMode || com.nuvio.app.features.profiles.NexosKids.allow(m)) &&
+                (genreFilter == null || m.genres.any { it == genreFilter }) &&
                 (yearFilter == null || yearOf(m) == yearFilter) &&
                 (ratingFilter == null || (m.imdbRating?.toDoubleOrNull() ?: 0.0) >= ratingFilter!!)
         }
