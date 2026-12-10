@@ -107,6 +107,13 @@ fun CatalogScreen(
     var observedOfflineState by remember { mutableStateOf(false) }
     val isLiveCatalog = title == "Ao vivo"
     var channelQuery by remember { mutableStateOf("") }
+    var liveFavs by remember {
+        mutableStateOf(
+            (com.nuvio.app.core.prefs.NexosPrefs.get("live_favs") ?: "")
+                .split("|").filter { it.isNotBlank() }.toSet(),
+        )
+    }
+    var onlyFavs by remember { mutableStateOf(false) }
     var genreFilter by remember(target) { mutableStateOf<String?>(null) }
     var yearFilter by remember(target) { mutableStateOf<String?>(null) }
     var ratingFilter by remember(target) { mutableStateOf<Double?>(null) }
@@ -119,11 +126,13 @@ fun CatalogScreen(
     val yearOptions = remember(uiState.items) {
         uiState.items.mapNotNull { yearOf(it) }.distinct().sortedDescending().take(30)
     }
-    val shownItems = remember(uiState.items, channelQuery, isLiveCatalog, genreFilter, yearFilter, ratingFilter) {
+    val shownItems = remember(uiState.items, channelQuery, isLiveCatalog, genreFilter, yearFilter, ratingFilter, liveFavs, onlyFavs) {
         val q = channelQuery.trim()
         if (isLiveCatalog) {
-            if (q.isEmpty()) uiState.items
+            val base = if (q.isEmpty()) uiState.items
             else uiState.items.filter { it.name.contains(q, ignoreCase = true) }
+            val filtered = if (onlyFavs) base.filter { it.id in liveFavs } else base
+            filtered.sortedByDescending { it.id in liveFavs }
         } else uiState.items.filter { m ->
             (genreFilter == null || m.genres.any { it == genreFilter }) &&
                 (yearFilter == null || yearOf(m) == yearFilter) &&
@@ -217,6 +226,23 @@ fun CatalogScreen(
                             shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
                         )
                     }
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        androidx.compose.foundation.layout.Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            androidx.compose.material3.FilterChip(
+                                selected = onlyFavs,
+                                onClick = { onlyFavs = !onlyFavs },
+                                label = { Text("★ Favoritos") },
+                            )
+                            Text(
+                                "Segure um canal para favoritar",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                 }
                 if (!isLiveCatalog && uiState.items.isNotEmpty() && (genreOptions.isNotEmpty() || yearOptions.isNotEmpty())) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
@@ -262,7 +288,7 @@ fun CatalogScreen(
                     ) { keyedItem ->
                         val item = keyedItem.value
                         CatalogPosterTile(
-                            item = item,
+                            item = if (isLiveCatalog && item.id in liveFavs) item.copy(name = "★ " + item.name) else item,
                             cornerRadiusDp = posterCardStyle.cornerRadiusDp,
                             hideLabels = posterCardStyle.hideLabelsEnabled,
                             isWatched = WatchingState.isPosterWatched(
@@ -271,7 +297,12 @@ fun CatalogScreen(
                                 fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
                             ),
                             onClick = onPosterClick?.let { { it(item) } },
-                            onLongClick = onPosterLongClick?.let { { it(item) } },
+                            onLongClick = if (isLiveCatalog) {
+                                {
+                                    liveFavs = if (item.id in liveFavs) liveFavs - item.id else liveFavs + item.id
+                                    com.nuvio.app.core.prefs.NexosPrefs.put("live_favs", liveFavs.joinToString("|"))
+                                }
+                            } else onPosterLongClick?.let { { it(item) } },
                         )
                     }
                     if (shownItems.isEmpty() && !uiState.isLoading) {
