@@ -147,7 +147,7 @@ object NexosNotificationChecks {
         if (now - lastRunMs < minIntervalMs) return
         lastRunMs = now
         NexosNotificationCenter.ensureLoaded()
-        runCatching { checkApp() }.onFailure { if (it is CancellationException) throw it }
+//         runCatching { checkApp() }.onFailure { if (it is CancellationException) throw it }
         runCatching { checkAddons() }.onFailure { if (it is CancellationException) throw it }
         runCatching { checkFavorites() }.onFailure { if (it is CancellationException) throw it }
     }
