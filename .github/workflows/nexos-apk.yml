@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   apk:
@@ -29,10 +29,29 @@ jobs:
           echo "INTRODB_API_URL=https://api.introdb.app" >> local.properties
           echo "TMDB_API_KEY=1c4ea536fc93208532483f0e28d16385" >> "$GITHUB_ENV"
           grep -c SUPABASE local.properties
-      - run: ./gradlew :androidApp:assembleFullBenchmark -PreleaseMinifyEnabled=true -Pnuvio.android.distribution=full -Pnuvio.ios.distribution=appstore --stacktrace
+      - name: Assinatura fixa (se houver chave)
+        env:
+          KS: ${{ secrets.NEXOS_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS" ]; then
+            mkdir -p ~/.android
+            echo "$KS" | base64 -d > ~/.android/debug.keystore
+            echo "Chave fixa instalada"
+          else
+            echo "Sem chave fixa; assinatura temporaria"
+          fi
+      - run: ./gradlew :androidApp:assembleFullBenchmark -Pnuvio.app.versionName=1.2.${{ github.run_number }} -PreleaseMinifyEnabled=true -Pnuvio.android.distribution=full -Pnuvio.ios.distribution=appstore --stacktrace
       - uses: actions/upload-artifact@v7
         with:
           path: androidApp/build/outputs/apk/full/benchmark/androidApp-full-benchmark.apk
           archive: false
           if-no-files-found: error
           retention-days: 7
+      - name: Publicar Release
+        if: github.ref == 'refs/heads/nexos-strem'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=1.2.${{ github.run_number }}
+          cp androidApp/build/outputs/apk/full/benchmark/androidApp-full-benchmark.apk "NEXOS-STREM-$V.apk"
+          gh release create "v$V" "NEXOS-STREM-$V.apk" --title "NEXOS STREM $V" --notes "Nova versão $V" --target "$GITHUB_SHA"

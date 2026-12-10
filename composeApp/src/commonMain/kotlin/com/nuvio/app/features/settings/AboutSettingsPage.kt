@@ -102,5 +102,13 @@ internal fun LazyListScope.aboutSettingsContent(
 
 @Suppress("UNUSED_PARAMETER")
 internal fun LazyListScope.settingsFooterContent(isTablet: Boolean) {
-    // Rodapé com a mini logo removido (pedido do dono).
+    item {
+        Text(
+            text = "NEXOS STREM é baseado no Nuvio (GPL-3.0) · github.com/NuvioMedia/NuvioMobile",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp, horizontal = 24.dp),
+        )
+    }
 }
