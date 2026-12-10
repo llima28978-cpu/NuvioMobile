@@ -664,16 +664,21 @@ private fun MobileSettingsScreen(
                                     onDismiss = { adminOpen = false },
                                 )
                             }
-                            if (adminRole != "user") {
-                                SettingsGroup(isTablet = false) {
-                                    SettingsNavigationRow(
-                                        title = "PAINEL ADM",
-                                        description = "Denúncias, usuários, avisos e addons",
-                                        icon = Icons.Filled.AdminPanelSettings,
-                                        isTablet = false,
-                                        accentOverride = androidx.compose.ui.graphics.Color(0xFFE5213B),
-                                        onClick = { adminOpen = true },
-                                    )
+                            androidx.compose.foundation.layout.Column {
+                                com.nuvio.app.features.nexosnotify.NexosNotificationsCard(
+                                    modifier = Modifier.padding(vertical = 6.dp),
+                                )
+                                if (adminRole != "user") {
+                                    SettingsGroup(isTablet = false) {
+                                        SettingsNavigationRow(
+                                            title = "PAINEL ADM",
+                                            description = "Denúncias, usuários, avisos e addons",
+                                            icon = Icons.Filled.AdminPanelSettings,
+                                            isTablet = false,
+                                            accentOverride = androidx.compose.ui.graphics.Color(0xFFE5213B),
+                                            onClick = { adminOpen = true },
+                                        )
+                                    }
                                 }
                             }
                         }

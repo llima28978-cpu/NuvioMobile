@@ -167,6 +167,7 @@ fun HomeScreen(
             if (addons.isNotEmpty()) {
                 HomeRepository.refresh(addons, force = true)
             }
+            runCatching { com.nuvio.app.features.nexosnotify.NexosNotificationChecks.runAll() }
             kotlinx.coroutines.delay(10 * 60_000L)
         }
     }
@@ -1263,6 +1264,11 @@ fun HomeScreen(
                                 }
                             }
                         }
+                    }
+                    item(key = "nexos_notifications_entry", contentType = "notifications") {
+                        com.nuvio.app.features.nexosnotify.NexosNotificationsCard(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                        )
                     }
                     item(key = "nexos_live_entry", contentType = "live") {
                         val liveShape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)
