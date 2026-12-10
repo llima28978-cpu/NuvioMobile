@@ -128,6 +128,7 @@ internal fun PlayerScreenRuntime.showHorizontalSeekPreview(previewPositionMs: Lo
 }
 
 internal fun PlayerScreenRuntime.showBrightnessFeedback(level: Float) {
+    NexosLevels.brightness = level.coerceIn(0f, 1f)
     val percentage = (level.coerceIn(0f, 1f) * 100f).roundToInt()
     showGestureFeedback(
         GestureFeedbackState(
@@ -140,6 +141,7 @@ internal fun PlayerScreenRuntime.showBrightnessFeedback(level: Float) {
 }
 
 internal fun PlayerScreenRuntime.showVolumeFeedback(level: PlayerAudioLevel) {
+    NexosLevels.volume = if (level.isMuted) 0f else level.fraction.coerceIn(0f, 1f)
     val percentage = (level.fraction.coerceIn(0f, 1f) * 100f).roundToInt()
     showGestureFeedback(
         GestureFeedbackState(

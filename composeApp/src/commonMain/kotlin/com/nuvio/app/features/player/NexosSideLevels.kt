@@ -87,6 +87,18 @@ val NexosBrightnessIcon: ImageVector by lazy {
     }.build()
 }
 
+/** Último nível de brilho/volume (0..1), compartilhado entre os gestos e as barras laterais. */
+object NexosLevels {
+    private val b = androidx.compose.runtime.mutableFloatStateOf(-1f)
+    private val v = androidx.compose.runtime.mutableFloatStateOf(-1f)
+    var brightness: Float
+        get() = b.floatValue
+        set(value) { b.floatValue = value }
+    var volume: Float
+        get() = v.floatValue
+        set(value) { v.floatValue = value }
+}
+
 /** Barras de brilho (esquerda) e volume (direita); só aparecem com os controles visíveis e a tela destravada. */
 @Composable
 internal fun BoxScope.NexosSideLevels(
@@ -97,14 +109,16 @@ internal fun BoxScope.NexosSideLevels(
         modifier = Modifier.align(Alignment.CenterStart).padding(start = 18.dp),
         iconFor = { NexosBrightnessIcon },
         read = { controller.currentBrightness() },
-        write = { controller.setBrightness(it) },
+        write = { controller.setBrightness(it).also { v -> if (v != null) NexosLevels.brightness = v } },
+        shared = { NexosLevels.brightness },
         onInteraction = onInteraction,
     )
     NexosLevelBar(
         modifier = Modifier.align(Alignment.CenterEnd).padding(end = 18.dp),
         iconFor = { if (it <= 0.001f) NexosVolumeMutedIcon else NexosVolumeIcon },
         read = { controller.currentVolume()?.fraction },
-        write = { controller.setVolume(it)?.fraction },
+        write = { controller.setVolume(it)?.fraction?.also { v -> NexosLevels.volume = v } },
+        shared = { NexosLevels.volume },
         onInteraction = onInteraction,
     )
 }
@@ -115,9 +129,12 @@ private fun NexosLevelBar(
     iconFor: (Float) -> ImageVector,
     read: () -> Float?,
     write: (Float) -> Float?,
+    shared: () -> Float,
     onInteraction: () -> Unit,
 ) {
-    var level by remember { mutableFloatStateOf((read() ?: 0.5f).coerceIn(0f, 1f)) }
+    var local by remember { mutableFloatStateOf((read() ?: 0.5f).coerceIn(0f, 1f)) }
+    val sharedValue = shared()
+    val level = if (sharedValue >= 0f) sharedValue else local
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -131,7 +148,7 @@ private fun NexosLevelBar(
                 .pointerInput(Unit) {
                     detectTapGestures { pos ->
                         val v = (1f - pos.y / size.height).coerceIn(0f, 1f)
-                        level = write(v) ?: v
+                        local = write(v) ?: v
                         onInteraction()
                     }
                 }
@@ -139,7 +156,7 @@ private fun NexosLevelBar(
                     detectVerticalDragGestures { change, _ ->
                         change.consume()
                         val v = (1f - change.position.y / size.height).coerceIn(0f, 1f)
-                        level = write(v) ?: v
+                        local = write(v) ?: v
                         onInteraction()
                     }
                 },
@@ -160,6 +177,29 @@ private fun NexosLevelBar(
                         .background(Color.White),
                 )
             }
+        }
+    }
+}
+
+
+/** Indicador (ícone + barra) mostrado enquanto o gesto de brilho/volume está ativo. */
+@Composable
+internal fun NexosGestureLevel(isBrightness: Boolean, level: Float, muted: Boolean, modifier: Modifier = Modifier) {
+    val lv = level.coerceIn(0f, 1f)
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(
+            if (isBrightness) NexosBrightnessIcon else if (muted || lv <= 0.001f) NexosVolumeMutedIcon else NexosVolumeIcon,
+            contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp),
+        )
+        Box(
+            Modifier.width(6.dp).height(150.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.3f)),
+            contentAlignment = Alignment.BottomCenter,
+        ) {
+            Box(Modifier.fillMaxWidth().fillMaxHeight(lv).background(Color.White))
         }
     }
 }

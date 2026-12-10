@@ -109,47 +109,14 @@ private fun PlayerGestureFeedback(
                     val trackHeight = minOf(maxHeight / 4, 104.dp)
                     val animatedLevel by animateFloatAsState(level, tween(80), label = "playerGestureLevel")
                     val percent = (level * 100f).roundToInt()
-                    Column(
+                    NexosGestureLevel(
+                        isBrightness = isBrightness,
+                        level = level,
+                        muted = feedback.icon == GestureFeedbackIcon.VolumeMuted,
                         modifier = Modifier
                             .align(if (isBrightness) Alignment.CenterStart else Alignment.CenterEnd)
-                            .padding(horizontal = horizontalSafePadding + 8.dp)
-                            .width(6.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        // Centered on the bar; unbounded width lets the digits overflow the 6dp
-                        // column evenly on both sides so the bar itself never moves.
-                        Text(
-                            text = percent.toString(),
-                            color = Color.White,
-                            style = MaterialTheme.nuvioTypeScale.bodySm.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                shadow = Shadow(Color.Black.copy(alpha = 0.8f), blurRadius = 8f),
-                            ),
-                            maxLines = 1,
-                            softWrap = false,
-                            modifier = Modifier.wrapContentWidth(unbounded = true),
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Box(
-                            modifier = Modifier
-                                .semantics {
-                                    contentDescription = description
-                                    progressBarRangeInfo = ProgressBarRangeInfo(level, 0f..1f)
-                                }
-                                .width(6.dp)
-                                .height(trackHeight)
-                                .clip(RoundedCornerShape(3.dp))
-                                .background(Color.White.copy(alpha = 0.3f)),
-                        ) {
-                            Box(
-                                Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .fillMaxWidth()
-                                    .fillMaxHeight(animatedLevel)
-                                    .background(MaterialTheme.themePalette.accentBrush()),
-                            )
-                        }
-                    }
+                            .padding(horizontal = horizontalSafePadding + 18.dp),
+                    )
                 }
                 GestureFeedbackIcon.Speed, GestureFeedbackIcon.SeekForward, GestureFeedbackIcon.SeekBackward -> {
                     val message = feedback.messageRes?.let { stringResource(it, *feedback.messageArgs.toTypedArray()) }
