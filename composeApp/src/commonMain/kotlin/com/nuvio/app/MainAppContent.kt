@@ -244,6 +244,11 @@ internal fun MainAppContent(
             )
         }
         val appUpdaterController = rememberAppUpdaterController()
+        androidx.compose.runtime.SideEffect {
+            com.nuvio.app.features.nexosai.NexosAi.openDetails = { type, id, title ->
+                navController.navigate(DetailRoute(type = type, id = id, title = title))
+            }
+        }
         if (ownsAppRuntime) {
             remember {
                 EpisodeReleaseNotificationsRepository.ensureLoaded()
