@@ -71,13 +71,6 @@ internal fun LazyListScope.settingsRootContent(
                     }
                     SettingsCategory.System -> {
                         SettingsPageRow(
-                            page = SettingsPage.Notifications,
-                            description = Res.string.compose_settings_root_notifications_description,
-                            isTablet = isTablet,
-                            onPageClick = onPageClick,
-                        )
-                        SettingsGroupDivider(isTablet = isTablet)
-                        SettingsPageRow(
                             page = SettingsPage.Advanced,
                             description = Res.string.compose_settings_root_advanced_description,
                             isTablet = isTablet,
