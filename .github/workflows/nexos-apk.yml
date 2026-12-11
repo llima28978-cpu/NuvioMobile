@@ -40,7 +40,7 @@ jobs:
           else
             echo "Sem chave fixa; assinatura temporaria"
           fi
-      - run: ./gradlew :androidApp:assembleFullBenchmark -Pnuvio.app.versionName=1.2.${{ github.run_number }} -PreleaseMinifyEnabled=true -Pnuvio.android.distribution=full -Pnuvio.ios.distribution=appstore --stacktrace
+      - run: ./gradlew :androidApp:assembleFullBenchmark -Pnuvio.app.versionName=1.2.${{ github.run_number }} -Pnuvio.app.versionCode=$((1000 + ${{ github.run_number }})) -PreleaseMinifyEnabled=true -Pnuvio.android.distribution=full -Pnuvio.ios.distribution=appstore --stacktrace
       - uses: actions/upload-artifact@v7
         with:
           path: androidApp/build/outputs/apk/full/benchmark/androidApp-full-benchmark.apk

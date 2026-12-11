@@ -307,7 +307,14 @@ internal fun AppGate(
             return
         }
 
-        // Estilo Netflix: sempre mostra a tela de perfis ao entrar.
+        // Só um perfil (sem PIN): entra direto.
+        if (profiles.size == 1 && !profiles.first().pinEnabled) {
+            selectProfile(profiles.first(), sync = syncOnEnter)
+            gateScreen = AppGateScreen.Main.name
+            autoSkipProfileSelection = false
+            return
+        }
+        // Estilo Netflix: com vários perfis, sempre mostra a tela de perfis ao entrar.
         autoSkipProfileSelection = false
         gateScreen = AppGateScreen.ProfileSelection.name
     }
