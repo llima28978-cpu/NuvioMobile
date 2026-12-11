@@ -122,7 +122,7 @@ internal val subtitleFontSizeRangeSp: IntRange
 
 data class SubtitleStyleState(
     val textColor: Color = Color.White,
-    val backgroundColor: Color = Color.Transparent,
+    val backgroundColor: Color = Color.Black.copy(alpha = 0.45f),
     val outlineColor: Color = Color.Black,
     val outlineEnabled: Boolean = true,
     val outlineWidth: Int = SUBTITLE_OUTLINE_WIDTH_DEFAULT,

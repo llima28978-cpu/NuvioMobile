@@ -108,7 +108,7 @@ data class PlayerSettingsUiState(
     val preloadNextEpisodeSources: Boolean = false,
     val stillWatchingEnabled: Boolean = false,
     val stillWatchingEpisodeThreshold: Int = DEFAULT_STILL_WATCHING_EPISODE_THRESHOLD,
-    val useLibass: Boolean = true,
+    val useLibass: Boolean = false,
     val libassRenderType: String = "CUES",
     val libassRenderScale: String = "FULL",
     val libassRenderMode: String = "OVERLAY",
@@ -227,7 +227,7 @@ object PlayerSettingsRepository {
     private var preloadNextEpisodeSources = false
     private var stillWatchingEnabled = false
     private var stillWatchingEpisodeThreshold = DEFAULT_STILL_WATCHING_EPISODE_THRESHOLD
-    private var useLibass = true
+    private var useLibass = false
     private var libassRenderType = "OVERLAY_OPEN_GL"
     private var libassRenderScale = "FULL"
     private var libassRenderMode = "OVERLAY"
@@ -334,7 +334,7 @@ object PlayerSettingsRepository {
         preloadNextEpisodeSources = false
         stillWatchingEnabled = false
         stillWatchingEpisodeThreshold = DEFAULT_STILL_WATCHING_EPISODE_THRESHOLD
-        useLibass = true
+        useLibass = false
         libassRenderType = "OVERLAY_OPEN_GL"
         libassRenderScale = "FULL"
         libassRenderMode = "OVERLAY"
@@ -516,7 +516,7 @@ object PlayerSettingsRepository {
         stillWatchingEpisodeThreshold = (
             PlayerSettingsStorage.loadStillWatchingEpisodeThreshold() ?: DEFAULT_STILL_WATCHING_EPISODE_THRESHOLD
         ).coerceIn(MIN_STILL_WATCHING_EPISODE_THRESHOLD, MAX_STILL_WATCHING_EPISODE_THRESHOLD)
-        useLibass = PlayerSettingsStorage.loadUseLibass() ?: true
+        useLibass = PlayerSettingsStorage.loadUseLibass() ?: false
         libassRenderType = PlayerSettingsStorage.loadLibassRenderType() ?: "CUES"
         libassRenderScale = PlayerSettingsStorage.loadLibassRenderScale() ?: "FULL"
         libassRenderMode = PlayerSettingsStorage.loadLibassRenderMode() ?: "OVERLAY"

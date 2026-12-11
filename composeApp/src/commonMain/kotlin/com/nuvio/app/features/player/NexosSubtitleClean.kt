@@ -25,15 +25,12 @@ private fun AddonSubtitle.isOnDemandTranslation(): Boolean {
 internal fun nexosCleanAddonSubtitles(all: List<AddonSubtitle>): List<AddonSubtitle> {
     val pt = all.filter { it.isPortuguese() }
     if (pt.isEmpty()) return all
-    return pt
-        .groupBy { it.addonName ?: "" }
-        .values
-        .map { group ->
-            group.sortedWith(
-                compareBy<AddonSubtitle> { it.isOnDemandTranslation() }.thenBy { !it.isBrazilian() },
-            ).first()
-        }
-        .sortedBy { !it.isBrazilian() }
-        .take(1)
-        .map { it.copy(display = "LEGENDA PT", label = null, title = null, addonName = null) }
+    val others = all.filterNot { it.isPortuguese() }
+    // Uma única legenda em português: arquivo real antes de tradução automática, pt-BR antes de pt.
+    val best = pt.sortedWith(
+        compareBy<AddonSubtitle> { it.isOnDemandTranslation() }.thenBy { !it.isBrazilian() },
+    ).first().copy(display = NEXOS_PT_LABEL, label = null, title = null, addonName = null)
+    return listOf(best) + others
 }
+
+internal const val NEXOS_PT_LABEL = "PORTUGUÊS"

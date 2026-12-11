@@ -56,9 +56,13 @@ internal object NexosRemote {
         val offered = NexosPrefs.get("offered_default_addons").orEmpty().split("\n").toMutableSet()
         for (url in urls) {
             if (url in offered) continue
-            runCatching { AddonRepository.addAddon(url) }
-            offered += url
-            NexosPrefs.put("offered_default_addons", offered.joinToString("\n"))
+            val result = runCatching { AddonRepository.addAddon(url) }.getOrNull()
+            val alreadyThere = AddonRepository.uiState.value.addons.any { it.manifestUrl.contains(url.removeSuffix("/manifest.json")) }
+            // Só marca como entregue se instalou (ou já estava instalado); se falhou, tenta de novo na próxima abertura.
+            if (result is com.nuvio.app.features.addons.AddAddonResult.Success || alreadyThere) {
+                offered += url
+                NexosPrefs.put("offered_default_addons", offered.joinToString("\n"))
+            }
         }
     }
 }

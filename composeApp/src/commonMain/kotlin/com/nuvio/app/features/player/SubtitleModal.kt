@@ -412,7 +412,7 @@ private fun SubtitleOptionRow(
     onClick: () -> Unit,
 ) {
     val tokens = MaterialTheme.nuvio
-    val sourceLabel: String
+    val sourceLabel: String?
     val title: String
     val metadata: String?
     val formatBadge: SubtitleFormatBadge?
@@ -435,8 +435,9 @@ private fun SubtitleOptionRow(
 
         is SubtitleSelectionOption.Addon -> {
             formatBadge = option.subtitle.formatBadge
-            sourceLabel = option.subtitle.addonName ?: stringResource(Res.string.addon_title)
-            title = languageLabelForCode(option.subtitle.language)
+            val isNexosPt = option.subtitle.display == NEXOS_PT_LABEL
+            sourceLabel = if (isNexosPt) null else option.subtitle.addonName ?: stringResource(Res.string.addon_title)
+            title = if (isNexosPt) NEXOS_PT_LABEL else languageLabelForCode(option.subtitle.language)
             metadata = null
         }
     }
@@ -459,11 +460,13 @@ private fun SubtitleOptionRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SubtitleSourceChip(
-                    label = sourceLabel,
-                    selected = selected,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
+                sourceLabel?.let {
+                    SubtitleSourceChip(
+                        label = it,
+                        selected = selected,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                }
                 (option as? SubtitleSelectionOption.Addon)?.let {
                     AutoSyncedChip(it.subtitle.url, selected) // AutoSync hook
                 }
