@@ -87,6 +87,8 @@ fun SubtitleModal(
     modifier: Modifier = Modifier,
     supportsAssStyleCustomization: Boolean = false,
 ) {
+    @Suppress("NAME_SHADOWING")
+    val addonSubtitles = remember(addonSubtitles) { nexosCleanAddonSubtitles(addonSubtitles) }
     val effectiveSelectedAddonSubtitle = selectedAddonSubtitle
         ?: addonSubtitles.findSelectedAddon(selectedAddonSubtitleId)
     val playbackLanguageKey = selectedSubtitleLanguageKey(
@@ -434,8 +436,8 @@ private fun SubtitleOptionRow(
         is SubtitleSelectionOption.Addon -> {
             formatBadge = option.subtitle.formatBadge
             sourceLabel = option.subtitle.addonName ?: stringResource(Res.string.addon_title)
-            title = option.subtitle.title ?: languageLabelForCode(option.subtitle.language)
-            metadata = (option.subtitle.label ?: option.subtitle.display).takeIf { it.isNotBlank() && it != title }
+            title = languageLabelForCode(option.subtitle.language)
+            metadata = null
         }
     }
 
