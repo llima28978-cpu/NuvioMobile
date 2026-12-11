@@ -282,10 +282,6 @@ internal fun playerControlActions(
             label = "Velocidade (${formatPlaybackSpeedLabel(playbackSnapshot.playbackSpeed)})",
         ),
         PlayerControlAction(
-            stringResource(Res.string.compose_player_audio), onAudioClick,
-            icon = Icons.Rounded.Audiotrack, label = "Áudio",
-        ),
-        PlayerControlAction(
             stringResource(Res.string.compose_player_subtitles), onSubtitleClick,
             icon = Icons.Rounded.Subtitles, label = "Legendas",
         ),
