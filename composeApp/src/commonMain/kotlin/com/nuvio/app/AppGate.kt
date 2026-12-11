@@ -299,7 +299,7 @@ internal fun AppGate(
         }
     }
 
-    fun enterProfileGate(profiles: List<NuvioProfile>, syncOnEnter: Boolean) {
+    fun enterProfileGate(profiles: List<NuvioProfile>, syncOnEnter: Boolean, freshLogin: Boolean = false) {
         profileSelectionLoading = false
         if (profiles.isEmpty()) {
             autoSkipProfileSelection = true
@@ -314,7 +314,18 @@ internal fun AppGate(
             autoSkipProfileSelection = false
             return
         }
-        // Estilo Netflix: com vários perfis, sempre mostra a tela de perfis ao entrar.
+        // Já escolheu um perfil antes: abrir o app entra direto nele (troca só nas configurações).
+        if (!freshLogin && ProfileRepository.state.value.hasEverSelectedProfile) {
+            profiles.find { it.profileIndex == ProfileRepository.activeProfileId }
+                ?.takeUnless { it.pinEnabled }
+                ?.let { remembered ->
+                    selectProfile(remembered, sync = syncOnEnter)
+                    gateScreen = AppGateScreen.Main.name
+                    autoSkipProfileSelection = false
+                    return
+                }
+        }
+        // Logo após o login: mostra a tela de perfis.
         autoSkipProfileSelection = false
         gateScreen = AppGateScreen.ProfileSelection.name
     }
@@ -352,7 +363,11 @@ internal fun AppGate(
                 val authenticatedState = authState as AuthState.Authenticated
                 ProfileRepository.ensureLoaded(authenticatedState.userId)
                 if (gateScreen == AppGateScreen.Loading.name || gateScreen == AppGateScreen.Auth.name) {
-                    enterProfileGate(ProfileRepository.state.value.profiles, syncOnEnter = true)
+                    enterProfileGate(
+                        ProfileRepository.state.value.profiles,
+                        syncOnEnter = true,
+                        freshLogin = gateScreen == AppGateScreen.Auth.name,
+                    )
                 }
             }
         }
