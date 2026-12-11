@@ -93,7 +93,8 @@ internal fun MainTabsDestination(
                 onDismiss = { adminOpen = false },
             )
         }
-        val floatingNavigationItems = listOf(
+        val canManageAddons = adminRole != "user"
+        val floatingNavigationItems = listOfNotNull(
             FloatingNavigationItem(
                 selected = selectedTab == AppScreenTab.Home,
                 onClick = { onTabSelected(AppScreenTab.Home) },
@@ -112,7 +113,7 @@ internal fun MainTabsDestination(
                 icon = Icons.Outlined.FavoriteBorder,
                 label = stringResource(Res.string.compose_nav_library),
             ),
-            FloatingNavigationItem(
+            if (!canManageAddons) null else FloatingNavigationItem(
                 selected = false,
                 onClick = tabActions.onAddonsSettingsClick,
                 icon = Icons.Filled.Extension,
@@ -162,12 +163,14 @@ internal fun MainTabsDestination(
                             icon = Icons.Outlined.FavoriteBorder,
                             contentDescription = stringResource(Res.string.compose_nav_library),
                         )
+                        if (canManageAddons) {
                         NavItem(
                             selected = false,
                             onClick = tabActions.onAddonsSettingsClick,
                             icon = Icons.Filled.Extension,
                             contentDescription = "Addons",
                         )
+                        }
                         NavItem(
                             selected = selectedTab == AppScreenTab.Settings,
                             onClick = { onTabSelected(AppScreenTab.Settings) },
