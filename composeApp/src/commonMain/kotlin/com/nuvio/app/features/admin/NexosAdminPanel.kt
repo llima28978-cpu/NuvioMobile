@@ -365,23 +365,84 @@ private fun AnnouncementsTab() {
 @Composable
 private fun AddonsTab() {
     val scope = rememberCoroutineScope()
-    var text by remember { mutableStateOf("") }
+    var links by remember { mutableStateOf<List<String>>(emptyList()) }
+    var input by remember { mutableStateOf("") }
     var info by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) { text = runCatching { NexosRemote.config("default_addons") }.getOrNull().orEmpty() }
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Addons recomendados: um link de manifest por linha. Cada aparelho recebe cada link uma vez (quem apagar não recebe de novo).", color = Dim, fontSize = 12.sp)
-        OutlinedTextField(value = text, onValueChange = { text = it }, label = { Text("Links dos addons") },
-            modifier = Modifier.fillMaxWidth(), minLines = 4)
-        Action("Salvar", Blue) {
-            scope.launch {
-                runCatching {
-                    SupabaseProvider.client.postgrest.from("app_config").upsert(buildJsonObject {
-                        put("key", "default_addons"); put("value", text.trim())
-                    })
-                }.onSuccess { info = "Salvo. Os aparelhos recebem na próxima abertura." }.onFailure { info = "Falha ao salvar." }
+    var failed by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        links = runCatching { NexosRemote.config("default_addons") }.getOrNull().orEmpty()
+            .lines().map { it.trim() }.filter { it.startsWith("http") }
+    }
+    fun save(newList: List<String>, okMessage: String) {
+        scope.launch {
+            runCatching {
+                SupabaseProvider.client.postgrest.from("app_config").upsert(buildJsonObject {
+                    put("key", "default_addons"); put("value", newList.joinToString("\n"))
+                })
+            }.onSuccess { links = newList; failed = false; info = okMessage }
+                .onFailure { failed = true; info = "Falha ao salvar." }
+        }
+    }
+    LazyColumn(
+        Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            Column(Modifier.fillMaxWidth().adminCard().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Adicionar addon para todos", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "Cole o link do manifesto. Cada aparelho recebe o addon uma vez, ao abrir o app.",
+                    color = Dim, fontSize = 12.sp,
+                )
+                OutlinedTextField(
+                    value = input,
+                    onValueChange = { input = it },
+                    placeholder = { Text("https://.../manifest.json") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    "ADICIONAR",
+                    color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Blue)
+                        .clickable {
+                            val url = input.trim()
+                            when {
+                                !url.startsWith("http") -> { failed = true; info = "Cole um link que comece com http." }
+                                url in links -> { failed = true; info = "Esse addon já está na lista." }
+                                else -> { save(links + url, "Adicionado. Os aparelhos recebem ao abrir o app."); input = "" }
+                            }
+                        }
+                        .padding(vertical = 12.dp),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+                Msg(info, failed)
             }
         }
-        Msg(info)
+        item {
+            Text("Addons enviados (${links.size})", color = Dim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        }
+        items(links) { url ->
+            val host = url.removePrefix("https://").removePrefix("http://").substringBefore('/')
+            Row(
+                Modifier.fillMaxWidth().adminCard().padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(host, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text(url, color = Dim, fontSize = 11.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
+                Action("Remover", Red) { save(links - url, "Removido da lista.") }
+            }
+        }
+        if (links.isEmpty()) {
+            item { Text("Nenhum addon na lista ainda.", color = Dim, fontSize = 13.sp) }
+        }
     }
 }
 
