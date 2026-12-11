@@ -34,4 +34,6 @@ internal fun nexosCleanAddonSubtitles(all: List<AddonSubtitle>): List<AddonSubti
             ).first()
         }
         .sortedBy { !it.isBrazilian() }
+        .take(1)
+        .map { it.copy(display = "LEGENDA PT", label = null, title = null, addonName = null) }
 }
