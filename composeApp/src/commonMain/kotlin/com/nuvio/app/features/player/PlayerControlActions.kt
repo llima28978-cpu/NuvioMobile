@@ -276,12 +276,6 @@ internal fun playerControlActions(
                 icon = Icons.Rounded.FastForward, label = "Pular abertura",
             )
         },
-        onSourcesClick?.let {
-            PlayerControlAction(
-                "Qualidade", it,
-                icon = Icons.Rounded.HighQuality, label = "Qualidade",
-            )
-        },
         PlayerControlAction(
             "${stringResource(Res.string.compose_player_speed)} ${formatPlaybackSpeedLabel(playbackSnapshot.playbackSpeed)}",
             onSpeedClick, icon = Icons.Rounded.Speed,
