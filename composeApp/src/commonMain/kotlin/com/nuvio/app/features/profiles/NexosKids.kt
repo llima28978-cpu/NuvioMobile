@@ -11,6 +11,11 @@ import com.nuvio.app.features.home.MetaPreview
 /** Perfil infantil: guardado no aparelho por número de perfil; esconde conteúdo adulto. */
 object NexosKids {
     private const val KEY = "kids_profiles"
+    private const val DEFAULT_NAME = "Infantil"
+
+    /** Perfil infantil = marcado no aparelho OU chamado "Infantil" (vale após sair e entrar de novo). */
+    fun isKidsProfile(profile: NuvioProfile?): Boolean =
+        profile != null && (isKids(profile.profileIndex) || profile.name.trim().equals(DEFAULT_NAME, ignoreCase = true))
 
     private fun load(): Set<Int> =
         (NexosPrefs.get(KEY) ?: "").split(",").mapNotNull { it.trim().toIntOrNull() }.toSet()
@@ -35,12 +40,18 @@ object NexosKids {
         if (!state.isLoaded || state.profiles.isEmpty()) return
         val userKey = "kids_default_created_" + (state.profiles.firstOrNull()?.userId ?: return)
         if (NexosPrefs.get(userKey) == "1") return
-        if (state.profiles.any { isKids(it.profileIndex) }) { NexosPrefs.put(userKey, "1"); return }
+        // Já existe um perfil infantil (marcado aqui ou chamado "Infantil" no servidor): não cria outro.
+        val existing = state.profiles.firstOrNull { isKids(it.profileIndex) || it.name.trim().equals(DEFAULT_NAME, ignoreCase = true) }
+        if (existing != null) {
+            setKids(existing.profileIndex, true)
+            NexosPrefs.put(userKey, "1")
+            return
+        }
         val index = nextNewIndex(state.profiles) ?: return
         NexosPrefs.put(userKey, "1")
         setKids(index, true)
         ProfileRepository.createProfile(
-            name = "Infantil",
+            name = DEFAULT_NAME,
             avatarColorHex = "#FFC43D",
             avatarUrl = KIDS_AVATAR_URL,
         )
@@ -76,6 +87,6 @@ object NexosKids {
 @Composable
 fun rememberKidsMode(): Boolean {
     val state by ProfileRepository.state.collectAsStateWithLifecycle()
-    val index = state.activeProfile?.profileIndex
-    return remember(index) { NexosKids.isKids(index) }
+    val profile = state.activeProfile
+    return remember(profile?.profileIndex, profile?.name) { NexosKids.isKidsProfile(profile) }
 }
