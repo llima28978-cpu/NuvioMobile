@@ -355,6 +355,7 @@ internal fun AppGate(
         val authenticatedState = authState as? AuthState.Authenticated ?: return@LaunchedEffect
         ProfileRepository.ensureLoaded(authenticatedState.userId)
         ProfileRepository.pullProfiles()
+        runCatching { com.nuvio.app.features.profiles.NexosKids.ensureDefaultProfile() }
     }
 
     LaunchedEffect(
