@@ -190,12 +190,6 @@ fun NexosNotificationsDialog(onDismiss: () -> Unit) {
                         tint = Color.White,
                         modifier = Modifier.clip(CircleShape).clickable { NexosNotificationCenter.markAllRead() }.padding(10.dp),
                     )
-                    Text(
-                        "Ajustes",
-                        color = NxBlue,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { showSettings = true }.padding(10.dp),
-                    )
                 }
             }
             if (showSettings) {
