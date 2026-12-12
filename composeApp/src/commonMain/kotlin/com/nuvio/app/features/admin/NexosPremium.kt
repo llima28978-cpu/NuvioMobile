@@ -4,6 +4,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import com.nuvio.app.core.prefs.NexosPrefs
+import com.nuvio.app.features.nexosnotify.NexosNotificationCenter
+import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.query.Order
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -56,6 +65,23 @@ import com.nuvio.app.features.profiles.MAX_PROFILES
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.rpc
 
+@Serializable
+private data class UserNotif(val id: String, val title: String, val body: String)
+
+@Serializable
+private data class MyPayment(
+    val code: String,
+    val days: Int,
+    val amount: Double? = null,
+    val status: String,
+    @SerialName("claimed_at") val claimedAt: String? = null,
+    @SerialName("decided_at") val decidedAt: String? = null,
+    val note: String? = null,
+)
+
+@Serializable
+private data class PendingForAdmin(val id: String, val email: String? = null, val days: Int, val amount: Double? = null)
+
 /** Plano Premium: o estado vem do servidor (my_premium). Admin/dono contam como Premium. */
 object NexosPremium {
     private const val FREE_PROFILES = 2
@@ -73,6 +99,50 @@ object NexosPremium {
     /** Roda [block] se for Premium; senão abre a tela de assinatura. */
     fun gate(block: () -> Unit) {
         if (premiumState.value) block() else upgradeState.value = true
+    }
+
+    private fun seen(key: String): Boolean =
+        (NexosPrefs.get("nx_prem_seen") ?: "").split(',').contains(key)
+
+    private fun markSeen(key: String) {
+        val list = (NexosPrefs.get("nx_prem_seen") ?: "").split(',').filter { it.isNotBlank() }
+        NexosPrefs.put("nx_prem_seen", (list + key).takeLast(80).joinToString(","))
+    }
+
+    /** Busca avisos do servidor: resultado do pagamento (usuário) e novos pedidos (admin). */
+    suspend fun syncNotifications() {
+        var changed = false
+        runCatching {
+            val rows = SupabaseProvider.client.postgrest.from("user_notifications").select {
+                order("created_at", Order.DESCENDING); limit(20)
+            }.decodeList<UserNotif>()
+            for (n in rows) {
+                if (seen(n.id)) continue
+                markSeen(n.id)
+                NexosNotificationCenter.add(type = "premium", key = n.id, title = n.title, body = n.body)
+                changed = true
+            }
+        }
+        if (changed) refresh(true)
+        runCatching {
+            val role = SupabaseProvider.client.postgrest.rpc("my_role").decodeAs<String>()
+            if (role != "user") {
+                val pending = SupabaseProvider.client.postgrest.rpc(
+                    "admin_list_payments", buildJsonObject { put("p_status", "pending") },
+                ).decodeList<PendingForAdmin>()
+                for (p in pending) {
+                    val key = "payreq:" + p.id
+                    if (seen(key)) continue
+                    markSeen(key)
+                    val valor = p.amount?.let { " (R$ " + NexosPix.amount(it.toString())?.replace('.', ',') + ")" }.orEmpty()
+                    NexosNotificationCenter.add(
+                        type = "premium", key = key,
+                        title = "Nova solicitação de pagamento",
+                        body = (p.email ?: "Um usuário") + " informou o pagamento do plano de ${p.days} dias$valor. Abra o Painel ADM, Pagamentos Pix.",
+                    )
+                }
+            }
+        }
     }
 
     suspend fun refresh(signedIn: Boolean) {
@@ -99,7 +169,13 @@ fun NexosPremiumHost() {
     val auth by AuthRepository.state.collectAsState()
     val me = auth as? AuthState.Authenticated
     val signedIn = me != null && !me.isAnonymous
-    LaunchedEffect(me?.userId, signedIn) { NexosPremium.refresh(signedIn) }
+    LaunchedEffect(me?.userId, signedIn) {
+        NexosPremium.refresh(signedIn)
+        while (signedIn) {
+            NexosPremium.syncNotifications()
+            delay(60_000)
+        }
+    }
     if (NexosPremium.showUpgrade) {
         NexosPremiumDialog(onDismiss = { NexosPremium.showUpgrade = false })
     }
@@ -165,16 +241,35 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
     var code by remember { mutableStateOf<String?>(null) }
     var codeFailed by remember { mutableStateOf(false) }
     var copied by remember { mutableStateOf(false) }
+    var copiedKey by remember { mutableStateOf(false) }
+    var bank by remember { mutableStateOf("") }
+    var payments by remember { mutableStateOf<List<MyPayment>>(emptyList()) }
+    var claimBusy by remember { mutableStateOf(false) }
+    var claimError by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
     val clipboard = LocalClipboardManager.current
     val auth by AuthRepository.state.collectAsState()
     val email = (auth as? AuthState.Authenticated)?.email.orEmpty()
+    suspend fun loadPayments() {
+        runCatching { SupabaseProvider.client.postgrest.rpc("my_payments").decodeList<MyPayment>() }.onSuccess { payments = it }
+    }
+    LaunchedEffect(Unit) { loadPayments() }
+    LaunchedEffect(step) {
+        if (step == 3) {
+            while (true) {
+                loadPayments()
+                if (payments.firstOrNull()?.status == "approved") NexosPremium.refresh(true)
+                delay(10_000)
+            }
+        }
+    }
     LaunchedEffect(Unit) {
         suspend fun c(k: String) = runCatching { NexosRemote.config(k) }.getOrNull().orEmpty()
         amount30 = NexosPix.amount(c("premium_amount")).orEmpty()
         amount90 = NexosPix.amount(c("premium_amount_90")).orEmpty()
         amount365 = NexosPix.amount(c("premium_amount_365")).orEmpty()
         pix = c("premium_pix"); contact = c("premium_contact")
-        recvName = c("premium_name"); recvCity = c("premium_city")
+        recvName = c("premium_name"); recvCity = c("premium_city"); bank = c("premium_bank")
         loaded = true
     }
     val plans = remember(amount30, amount90, amount365) {
@@ -203,7 +298,7 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
         else runCatching { NexosPix.payload(pix, recvName, recvCity, plan.amount, c) }.getOrNull()
     }
     val qr = remember(payload) { payload?.let { runCatching { NexosQr.encode(it) }.getOrNull() } }
-    val title = when (step) { 0 -> "Premium"; 1 -> "Planos Premium"; else -> "Pagamento" }
+    val title = when (step) { 0 -> "Premium"; 1 -> "Planos Premium"; 2 -> "Pagamento Pix"; else -> "Status do pagamento" }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -227,7 +322,7 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         Modifier.size(40.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.08f))
-                            .clickable { if (step > 0) step -= 1 else onDismiss() },
+                            .clickable { if (step == 3) onDismiss() else if (step > 0) step -= 1 else onDismiss() },
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
@@ -254,6 +349,13 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
                             "★ Premium ativo até ${prettyDate(NexosPremium.until)}",
                             color = Color(0xFF3A2500), fontSize = 13.sp, fontWeight = FontWeight.Bold,
                             modifier = Modifier.clip(RoundedCornerShape(50)).background(Gold).padding(horizontal = 14.dp, vertical = 7.dp),
+                        )
+                    }
+                    if (payments.firstOrNull()?.status == "pending") {
+                        Text(
+                            "⏳ Pagamento em análise — toque para ver",
+                            color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().neonCard(true).clickable { step = 3 }.padding(14.dp),
                         )
                     }
                     Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -319,8 +421,8 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
                         }
                     }
                     if (plan != null) NeonButton("Continuar para Pagamento") { step = 2 }
-                } else {
-                    if (plan == null) {
+                } else if (step == 2) {
+                    if (plan == null || pix.isBlank()) {
                         Text("Pagamento em breve.", color = Muted, fontSize = 15.sp)
                     } else {
                         Row(
@@ -334,56 +436,78 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
                                 Text("Pagamento único, sem renovação automática", color = Muted, fontSize = 12.sp)
                             }
                         }
-                        Text("Método de pagamento", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.fillMaxWidth())
-                        Row(
-                            Modifier.fillMaxWidth().neonCard(true).padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        Column(
+                            Modifier.fillMaxWidth().neonCard(false).padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Column(Modifier.weight(1f)) {
-                                Text("Pix", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                                Text("Pagamento instantâneo", color = Muted, fontSize = 12.sp)
+                            if (recvName.isNotBlank()) {
+                                Text("Titular da conta", color = Muted, fontSize = 12.sp)
+                                Text(recvName, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                             }
-                            Box(Modifier.size(24.dp).clip(CircleShape).border(2.dp, NeonRed, CircleShape), contentAlignment = Alignment.Center) {
-                                Box(Modifier.size(12.dp).clip(CircleShape).background(NeonRed))
-                            }
+                            Text("Banco", color = Muted, fontSize = 12.sp)
+                            Text(bank.ifBlank { "Nubank" }, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Chave Pix", color = Muted, fontSize = 12.sp)
+                            Text(pix, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Valor exato: ${money(plan.amount)}", color = Gold, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                         }
-                        if (pix.isBlank()) {
-                            Text("Pagamento em breve.", color = Muted, fontSize = 14.sp)
-                        } else {
-                            if (qr != null) {
-                                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.White).padding(10.dp)) {
-                                    NexosQrView(qr, Modifier.fillMaxWidth())
-                                }
-                                Text("Abra o app do seu banco e pague por QR Code (Pix)", color = Muted, fontSize = 12.sp, textAlign = TextAlign.Center)
-                            } else if (codeFailed) {
-                                Text("Não consegui gerar o pedido. Confira a internet e tente de novo.", color = Color(0xFFFF6B6B), fontSize = 13.sp, textAlign = TextAlign.Center)
-                            } else {
-                                Text("Gerando QR Code...", color = Muted, fontSize = 13.sp)
+                        NeonButton(if (copiedKey) "✓ Chave copiada" else "Copiar chave Pix") {
+                            clipboard.setText(AnnotatedString(pix)); copiedKey = true
+                        }
+                        if (qr != null) {
+                            Text("Ou pague por QR Code", color = Muted, fontSize = 12.sp)
+                            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.White).padding(10.dp)) {
+                                NexosQrView(qr, Modifier.fillMaxWidth())
                             }
-                            if (payload != null) {
-                                NeonButton(if (copied) "✓ Copiado" else "Copiar Pix copia e cola") {
-                                    clipboard.setText(AnnotatedString(payload)); copied = true
-                                }
-                            }
-                            val c = code
-                            if (c != null) {
-                                Column(
-                                    Modifier.fillMaxWidth().neonCard(false).padding(16.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
-                                    Text("Código do seu pedido", color = Muted, fontSize = 12.sp)
-                                    Text(c, color = Gold, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
-                                    Text(
-                                        "Depois de pagar, mande o comprovante com esse código" +
-                                            (if (email.isNotBlank()) " e o e-mail $email" else "") +
-                                            (if (contact.isNotBlank()) " para $contact" else "") +
-                                            ". O Premium é ativado assim que o pagamento for conferido.",
-                                        color = Color(0xFFB8C2E8), fontSize = 12.sp,
-                                    )
+                        } else if (codeFailed) {
+                            Text("Não consegui gerar o pedido. Confira a internet e tente de novo.", color = Color(0xFFFF6B6B), fontSize = 13.sp, textAlign = TextAlign.Center)
+                        }
+                        if (payload != null) {
+                            Text(
+                                if (copied) "✓ Copiado" else "Copiar Pix copia e cola",
+                                color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth().neonCard(false)
+                                    .clickable { clipboard.setText(AnnotatedString(payload)); copied = true }.padding(vertical = 14.dp),
+                            )
+                        }
+                        val c = code
+                        if (c != null) {
+                            Text("Código do pedido: $c", color = Gold, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                "Só toque em \"Já fiz o pagamento\" depois de pagar. O Premium só é liberado quando o responsável conferir que o dinheiro caiu na conta" +
+                                    (if (contact.isNotBlank()) ". Dúvidas: $contact" else "") + ".",
+                                color = Color(0xFFB8C2E8), fontSize = 12.sp, textAlign = TextAlign.Center,
+                            )
+                            if (claimError != null) Text(claimError!!, color = Color(0xFFFF6B6B), fontSize = 13.sp, textAlign = TextAlign.Center)
+                            NeonButton(if (claimBusy) "Enviando..." else "Já fiz o pagamento") {
+                                if (claimBusy) return@NeonButton
+                                claimBusy = true; claimError = null
+                                scope.launch {
+                                    val r = runCatching {
+                                        SupabaseProvider.client.postgrest.rpc("claim_premium_payment", buildJsonObject { put("p_code", c) })
+                                    }
+                                    claimBusy = false
+                                    if (r.isSuccess) { loadPayments(); step = 3 }
+                                    else claimError = "Não consegui enviar. Confira a internet e tente de novo."
                                 }
                             }
                         }
                     }
+                } else {
+                    val latest = payments.firstOrNull()
+                    val (head, text, color) = when (latest?.status) {
+                        "pending" -> Triple("Pagamento enviado!", "Estamos conferindo se o dinheiro caiu na conta. Assim que o responsável aprovar, seu Premium é liberado e você recebe uma notificação.", Gold)
+                        "approved" -> Triple("Premium ativado!", "Pagamento confirmado. Obrigado por apoiar o NEXOS STREM!", Color(0xFF7CE39B))
+                        "rejected" -> Triple("Pagamento não confirmado", "Não encontramos o seu pagamento." + (latest.note?.takeIf { it.isNotBlank() }?.let { " Motivo: $it" } ?: "") + " Se você pagou, fale com o responsável" + (if (contact.isNotBlank()) " ($contact)" else "") + ".", Color(0xFFFF6B6B))
+                        else -> Triple("Nenhum pagamento em análise", "Quando você informar um pagamento, o status aparece aqui.", Muted)
+                    }
+                    Spacer(Modifier.height(30.dp))
+                    Text(head, color = color, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
+                    Text(text, color = Color(0xFFB8C2E8), fontSize = 14.sp, textAlign = TextAlign.Center)
+                    if (latest != null) {
+                        Text("Pedido ${latest.code} • plano de ${latest.days} dias", color = Muted, fontSize = 12.sp)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    NeonButton("Voltar ao app", onClick = onDismiss)
                 }
             }
         }

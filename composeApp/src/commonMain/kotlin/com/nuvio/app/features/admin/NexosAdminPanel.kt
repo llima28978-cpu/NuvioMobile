@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -157,6 +158,7 @@ private data class AdminTile(val key: String, val label: String, val icon: andro
 private fun AdminPanel(isOwner: Boolean, onBack: () -> Unit) {
     val tiles = buildList {
         add(AdminTile("Usuários", "Usuários", Icons.Filled.People, Color(0xFF4D8DFF)))
+        add(AdminTile("Pagamentos", "Pagamentos Pix", Icons.Filled.Payments, Color(0xFF7CE39B)))
         add(AdminTile("Premium", "Planos e Premium", Icons.Filled.WorkspacePremium, Color(0xFFFFC64A)))
         add(AdminTile("Denúncias", "Denúncias", Icons.Filled.Flag, Color(0xFFFF4D5E)))
         add(AdminTile("Comentários", "Comentários", Icons.Filled.ChatBubble, Color(0xFF7CE39B)))
@@ -245,6 +247,7 @@ private fun AdminPanel(isOwner: Boolean, onBack: () -> Unit) {
                     "Usuários" -> UsersTab()
                     "Avisos" -> AnnouncementsTab()
                     "Addons" -> AddonsTab()
+                    "Pagamentos" -> PaymentsTab()
                     "Premium" -> PremiumTab()
                     "Números" -> StatsTab()
                     "Admins" -> AdminsTab()
@@ -506,7 +509,103 @@ private fun AddonsTab() {
 private data class PremiumEntry(val email: String, @SerialName("expires_at") val expiresAt: String)
 
 @Serializable
-private data class PremiumRequest(val email: String, val code: String, val days: Int = 30, @SerialName("created_at") val createdAt: String)
+private data class PaymentRow(
+    val id: String,
+    val email: String? = null,
+    val name: String? = null,
+    val code: String = "",
+    val days: Int = 30,
+    val amount: Double? = null,
+    val status: String = "pending",
+    @SerialName("claimed_at") val claimedAt: String? = null,
+    @SerialName("decided_at") val decidedAt: String? = null,
+    val note: String? = null,
+)
+
+@Serializable
+private data class AuditRow(val at: String = "", val action: String = "", val target: String? = null)
+
+@Composable
+private fun PaymentsTab() {
+    val scope = rememberCoroutineScope()
+    var status by remember { mutableStateOf("pending") }
+    var rows by remember { mutableStateOf<List<PaymentRow>>(emptyList()) }
+    var confirm by remember { mutableStateOf<Pair<PaymentRow, Boolean>?>(null) }
+    var info by remember { mutableStateOf<String?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    var reload by remember { mutableStateOf(0) }
+    var busy by remember { mutableStateOf(false) }
+    LaunchedEffect(status, reload) {
+        runCatching {
+            SupabaseProvider.client.postgrest.rpc("admin_list_payments", buildJsonObject { put("p_status", status) }).decodeList<PaymentRow>()
+        }.onSuccess { rows = it }.onFailure { rows = emptyList(); failed = true; info = "Não consegui carregar os pagamentos." }
+    }
+    fun fmt(iso: String?): String {
+        if (iso == null || iso.length < 16) return ""
+        return iso.substring(8, 10) + "/" + iso.substring(5, 7) + "/" + iso.substring(0, 4) + " " + iso.substring(11, 16) + " (UTC)"
+    }
+    LazyColumn(
+        Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                Action(if (status == "pending") "● Pendentes" else "Pendentes", Blue) { status = "pending" }
+                Action(if (status == "approved") "● Aprovados" else "Aprovados", Blue) { status = "approved" }
+                Action(if (status == "rejected") "● Recusados" else "Recusados", Blue) { status = "rejected" }
+            }
+        }
+        item {
+            Text(
+                "Só aprove depois de ver o dinheiro na sua conta do banco. O app não consegue conferir o banco sozinho.",
+                color = Dim, fontSize = 12.sp,
+            )
+            Msg(info, failed)
+        }
+        if (rows.isEmpty()) item { Text("Nenhum pedido aqui.", color = Dim, fontSize = 13.sp) }
+        items(rows) { r ->
+            Column(Modifier.fillMaxWidth().adminCard().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(r.name?.takeIf { it.isNotBlank() } ?: (r.email ?: "Usuário"), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                if (r.email != null) Text(r.email, color = Dim, fontSize = 12.sp, maxLines = 1)
+                Text("Pedido ${r.code} • plano de ${r.days} dias", color = Color.White, fontSize = 13.sp)
+                Text("Valor: " + (r.amount?.let { "R$ " + it.toString().replace('.', ',') } ?: "não definido"), color = Color(0xFFFFC64A), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text("Informado em " + fmt(r.claimedAt), color = Dim, fontSize = 12.sp)
+                if (r.decidedAt != null) Text("Decidido em " + fmt(r.decidedAt) + (r.note?.takeIf { it.isNotBlank() }?.let { " • $it" } ?: ""), color = Dim, fontSize = 12.sp)
+                if (r.status == "pending") {
+                    if (confirm?.first?.id == r.id) {
+                        val approve = confirm!!.second
+                        Text(
+                            if (approve) "Confirme: o dinheiro de ${r.amount?.let { "R$ " + it.toString().replace('.', ',') } ?: "este plano"} já caiu na sua conta?" else "Recusar este pedido?",
+                            color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                            Action(if (busy) "Aguarde..." else if (approve) "Sim, aprovar" else "Sim, recusar", if (approve) Blue else Red) {
+                                if (busy) return@Action
+                                busy = true
+                                scope.launch {
+                                    runCatching {
+                                        SupabaseProvider.client.postgrest.rpc("admin_decide_payment", buildJsonObject {
+                                            put("p_id", r.id); put("p_approve", approve)
+                                            put("p_note", if (approve) "" else "Pagamento não localizado")
+                                        })
+                                    }.onSuccess { failed = false; info = if (approve) "Premium liberado." else "Pedido recusado." }
+                                        .onFailure { failed = true; info = "Não foi possível (talvez já decidido ou sem permissão)." }
+                                    busy = false; confirm = null; reload++
+                                }
+                            }
+                            Action("Cancelar", Dim) { confirm = null }
+                        }
+                    } else {
+                        Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                            Action("Aprovar", Blue) { confirm = r to true }
+                            Action("Recusar", Red) { confirm = r to false }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun PremiumTab() {
@@ -519,7 +618,7 @@ private fun PremiumTab() {
     var amount365 by remember { mutableStateOf("") }
     var recvName by remember { mutableStateOf("") }
     var recvCity by remember { mutableStateOf("") }
-    var requests by remember { mutableStateOf<List<PremiumRequest>>(emptyList()) }
+    var bank by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var info by remember { mutableStateOf<String?>(null) }
     var failed by remember { mutableStateOf(false) }
@@ -534,15 +633,15 @@ private fun PremiumTab() {
         amount365 = runCatching { NexosRemote.config("premium_amount_365") }.getOrNull().orEmpty()
         recvName = runCatching { NexosRemote.config("premium_name") }.getOrNull().orEmpty()
         recvCity = runCatching { NexosRemote.config("premium_city") }.getOrNull().orEmpty()
+        bank = runCatching { NexosRemote.config("premium_bank") }.getOrNull().orEmpty()
     }
     LaunchedEffect(reload) {
-        runCatching { SupabaseProvider.client.postgrest.rpc("admin_list_requests").decodeList<PremiumRequest>() }.onSuccess { requests = it }
         runCatching { SupabaseProvider.client.postgrest.rpc("admin_list_premium").decodeList<PremiumEntry>() }.onSuccess { list = it }
     }
     fun saveConfig() {
         scope.launch {
             runCatching {
-                for ((k, v) in listOf("premium_price" to price, "premium_pix" to pix, "premium_contact" to contact, "premium_amount" to amount, "premium_amount_90" to amount90, "premium_amount_365" to amount365, "premium_name" to recvName, "premium_city" to recvCity)) {
+                for ((k, v) in listOf("premium_price" to price, "premium_pix" to pix, "premium_contact" to contact, "premium_amount" to amount, "premium_amount_90" to amount90, "premium_amount_365" to amount365, "premium_name" to recvName, "premium_city" to recvCity, "premium_bank" to bank)) {
                     SupabaseProvider.client.postgrest.from("app_config").upsert(buildJsonObject { put("key", k); put("value", v.trim()) })
                 }
             }.onSuccess { failed = false; info = "Dados salvos." }.onFailure { failed = true; info = "Falha ao salvar." }
@@ -570,7 +669,8 @@ private fun PremiumTab() {
                 OutlinedTextField(value = amount90, onValueChange = { amount90 = it }, label = { Text("Plano trimestral em reais (ex: 24,90)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = amount365, onValueChange = { amount365 = it }, label = { Text("Plano anual em reais (ex: 89,90)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = pix, onValueChange = { pix = it }, label = { Text("Sua chave Pix (aleatória, e-mail, CPF...)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = recvName, onValueChange = { recvName = it }, label = { Text("Nome que aparece no Pix") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = recvName, onValueChange = { recvName = it }, label = { Text("Nome do titular da conta") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = bank, onValueChange = { bank = it }, label = { Text("Banco (ex: Nubank)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = recvCity, onValueChange = { recvCity = it }, label = { Text("Sua cidade") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = contact, onValueChange = { contact = it }, label = { Text("Contato (WhatsApp ou Instagram)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Action("SALVAR", Blue) { saveConfig() }
@@ -587,16 +687,6 @@ private fun PremiumTab() {
                     Action("Remover", Red) { grant(0) }
                 }
                 Msg(info, failed)
-            }
-        }
-        item { Text("Pedidos esperando pagamento (${requests.size})", color = Dim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
-        items(requests) { r ->
-            Column(Modifier.fillMaxWidth().adminCard().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(r.email, color = Color.White, fontSize = 13.sp, maxLines = 1)
-                Text("código ${r.code}  •  plano de ${r.days} dias  •  ${r.createdAt.take(10)}", color = Dim, fontSize = 12.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                    Action("Ativar +${r.days} dias", Blue) { email = r.email; grant(r.days) }
-                }
             }
         }
         item { Text("Premium ativos (${list.size})", color = Dim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
