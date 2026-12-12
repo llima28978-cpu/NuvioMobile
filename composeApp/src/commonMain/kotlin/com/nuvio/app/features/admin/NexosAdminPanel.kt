@@ -1,6 +1,29 @@
 package com.nuvio.app.features.admin
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.AccountBalance
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.LocationCity
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.TrendingUp
+import androidx.compose.material.icons.filled.VpnKey
+import com.nuvio.app.features.settings.AppBrandWordmark
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -46,6 +69,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -119,9 +144,9 @@ private val Dim = Color(0xFF8E93A6)
 private val CardBg = Color(0xFF12172A)
 
 private fun Modifier.adminCard(): Modifier = this
-    .clip(RoundedCornerShape(16.dp))
-    .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF161F45), Color(0xFF0E1328))))
-    .border(1.dp, Color(0x2A6F8CFF), RoundedCornerShape(16.dp))
+    .clip(RoundedCornerShape(20.dp))
+    .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF0D1226), Color(0xFF080B18))))
+    .border(1.dp, androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xAA2D6BFF), Color(0xAAFF1F3D))), RoundedCornerShape(20.dp))
 
 private fun ago(s: Long): String {
     val m = s / 60; val h = m / 60; val d = h / 24
@@ -172,6 +197,11 @@ private fun AdminPanel(isOwner: Boolean, onBack: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize()
             .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF14091A), Color(0xFF070B18), Color(0xFF060812))))
+            .drawBehind {
+                drawLine(Color(0x552D6BFF), Offset(0f, size.height * 0.55f), Offset(size.width * 0.35f, size.height * 0.30f), strokeWidth = 3f)
+                drawLine(Color(0x33FF1F3D), Offset(size.width, size.height * 0.45f), Offset(size.width * 0.55f, size.height * 0.80f), strokeWidth = 3f)
+                drawLine(Color(0x552D6BFF), Offset(0f, size.height * 0.80f), Offset(size.width * 0.25f, size.height * 0.62f), strokeWidth = 2f)
+            }
             .statusBarsPadding().navigationBarsPadding(),
     ) {
         Row(
@@ -189,7 +219,8 @@ private fun AdminPanel(isOwner: Boolean, onBack: () -> Unit) {
             Text(
                 if (isOwner) "OWNER" else "ADMIN",
                 color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(if (isOwner) Red else Blue).padding(horizontal = 10.dp, vertical = 4.dp),
+                modifier = Modifier.clip(RoundedCornerShape(12.dp)).background((if (isOwner) Red else Blue).copy(alpha = 0.16f))
+                    .border(1.dp, if (isOwner) Red else Blue, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
             )
         }
         val open = current
@@ -254,7 +285,43 @@ private fun AdminPanel(isOwner: Boolean, onBack: () -> Unit) {
                 }
             }
         }
+        AppBrandWordmark(modifier = Modifier.fillMaxWidth().height(44.dp).padding(vertical = 4.dp))
     }
+}
+
+@Composable
+private fun IconField(icon: ImageVector, label: String, value: String, onChange: (String) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFF0E1224))
+            .border(1.dp, Color(0x332D6BFF), RoundedCornerShape(16.dp)).padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(
+            Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF151B33))
+                .border(1.dp, Color(0x552D6BFF), RoundedCornerShape(14.dp)),
+            contentAlignment = Alignment.Center,
+        ) { Icon(icon, null, tint = Blue, modifier = Modifier.size(28.dp)) }
+        Column(Modifier.weight(1f)) {
+            Text(label, color = Dim, fontSize = 12.sp)
+            BasicTextField(
+                value = value, onValueChange = onChange, singleLine = true,
+                textStyle = TextStyle(color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold),
+                cursorBrush = SolidColor(Color.White), modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun BigButton(label: String, red: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Box(
+        Modifier.fillMaxWidth().clip(shape)
+            .background(if (red) androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xFFB3122B), Color(0xFFFF1F3D))) else androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xFF0B1330), Color(0xFF0B1330))))
+            .border(1.dp, if (red) Color(0xFFFF4D5E) else Blue, shape)
+            .clickable { onClick() }.padding(vertical = 15.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(label, color = if (red) Color.White else Blue, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
 }
 
 @Composable
@@ -264,7 +331,12 @@ private fun Msg(text: String?, error: Boolean = false) {
 
 @Composable
 private fun Action(label: String, color: Color = Red, onClick: () -> Unit) {
-    Text(label, color = color, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { onClick() })
+    Text(
+        label, color = color, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(color.copy(alpha = 0.10f))
+            .border(1.dp, color.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
+            .clickable { onClick() }.padding(horizontal = 14.dp, vertical = 8.dp),
+    )
 }
 
 @Composable
@@ -345,20 +417,68 @@ private fun UsersTab() {
         runCatching { SupabaseProvider.client.postgrest.rpc("admin_users").decodeList<AdminUser>() }
             .onSuccess { items = it; error = null }.onFailure { error = "Não foi possível carregar." }
     }
-    LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    var q by remember { mutableStateOf("") }
+    val shown = items.filter { q.isBlank() || it.email.contains(q.trim(), true) || it.name.contains(q.trim(), true) }
+    val ring = androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF2D6BFF), Color(0xFFFF1F3D)))
+    LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Msg(error, true) }
-        item { Text("${items.size} conta(s)", color = Dim, fontSize = 12.sp) }
-        items(items, key = { it.userId }) { u ->
-            Column(Modifier.fillMaxWidth().adminCard().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    (if (u.name.isNotBlank()) u.name + " • " else "") + u.email,
-                    color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium,
-                )
-                Text(
-                    "criada há ${ago(u.ageSeconds)}" + (if (u.isAdmin) " • Admin" else "") + (if (u.banned) " • BANIDO" else ""),
-                    color = if (u.banned) Red else Dim, fontSize = 12.sp,
-                )
-                Action(if (u.banned) "Desbanir" else "Banir") { scope.launch { runCatching { setBan(u.userId, !u.banned) }; reload++ } }
+        item {
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(Color(0xFF080B18))
+                    .border(1.5.dp, ring, RoundedCornerShape(30.dp)).padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(Icons.Filled.Search, null, tint = Color.White, modifier = Modifier.size(26.dp))
+                Box(Modifier.weight(1f)) {
+                    if (q.isEmpty()) Text("Pesquisar membros...", color = Dim, fontSize = 17.sp)
+                    BasicTextField(
+                        value = q, onValueChange = { q = it }, singleLine = true,
+                        textStyle = TextStyle(color = Color.White, fontSize = 17.sp), cursorBrush = SolidColor(Color.White),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                if (q.isNotEmpty()) Icon(Icons.Filled.Close, null, tint = Dim, modifier = Modifier.size(24.dp).clickable { q = "" })
+            }
+        }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Icon(Icons.Filled.People, null, tint = Dim, modifier = Modifier.size(26.dp))
+                Text("${shown.size} conta(s)", color = Dim, fontSize = 15.sp)
+            }
+        }
+        items(shown, key = { it.userId }) { u ->
+            Row(
+                Modifier.fillMaxWidth().adminCard().padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(
+                    Modifier.size(56.dp).clip(androidx.compose.foundation.shape.CircleShape).border(2.dp, ring, androidx.compose.foundation.shape.CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Filled.Person, null, tint = Color(0xFFB8BCCB), modifier = Modifier.size(34.dp)) }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(
+                        (if (u.name.isNotBlank()) u.name + " • " else "") + u.email,
+                        color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2,
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(Icons.Filled.AccessTime, null, tint = Dim, modifier = Modifier.size(15.dp))
+                        Text(
+                            "criada há ${ago(u.ageSeconds)}" + (if (u.isAdmin) " • Admin" else "") + (if (u.banned) " • BANIDO" else ""),
+                            color = if (u.banned) Red else Dim, fontSize = 12.sp,
+                        )
+                    }
+                }
+                Row(
+                    Modifier.clip(RoundedCornerShape(12.dp)).background(Red.copy(alpha = 0.10f))
+                        .border(1.dp, Red.copy(alpha = 0.7f), RoundedCornerShape(12.dp))
+                        .clickable { scope.launch { runCatching { setBan(u.userId, !u.banned) }; reload++ } }
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(Icons.Filled.Block, null, tint = Red, modifier = Modifier.size(18.dp))
+                    Text(if (u.banned) "Desbanir" else "Banir", color = Red, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                }
+                Icon(Icons.Filled.ChevronRight, null, tint = Red, modifier = Modifier.size(20.dp))
             }
         }
     }
@@ -619,6 +739,8 @@ private fun PremiumTab() {
     var recvName by remember { mutableStateOf("") }
     var recvCity by remember { mutableStateOf("") }
     var bank by remember { mutableStateOf("") }
+    var days by remember { mutableStateOf(30) }
+    val clipboard = LocalClipboardManager.current
     var email by remember { mutableStateOf("") }
     var info by remember { mutableStateOf<String?>(null) }
     var failed by remember { mutableStateOf(false) }
@@ -664,29 +786,46 @@ private fun PremiumTab() {
     ) {
         item {
             Column(Modifier.fillMaxWidth().adminCard().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Dados que aparecem no app", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                OutlinedTextField(value = amount, onValueChange = { amount = it }, label = { Text("Plano mensal em reais (ex: 9,90)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = amount90, onValueChange = { amount90 = it }, label = { Text("Plano trimestral em reais (ex: 24,90)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = amount365, onValueChange = { amount365 = it }, label = { Text("Plano anual em reais (ex: 89,90)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = pix, onValueChange = { pix = it }, label = { Text("Sua chave Pix (aleatória, e-mail, CPF...)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = recvName, onValueChange = { recvName = it }, label = { Text("Nome do titular da conta") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = bank, onValueChange = { bank = it }, label = { Text("Banco (ex: Nubank)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = recvCity, onValueChange = { recvCity = it }, label = { Text("Sua cidade") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = contact, onValueChange = { contact = it }, label = { Text("Contato (WhatsApp ou Instagram)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Action("SALVAR", Blue) { saveConfig() }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Icon(Icons.Filled.WorkspacePremium, null, tint = Blue, modifier = Modifier.size(30.dp))
+                    Text("Dados que aparecem no app", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                }
+                IconField(Icons.Filled.AccountBalanceWallet, "Plano mensal em reais (ex: 9,90)", amount) { amount = it }
+                IconField(Icons.Filled.CalendarMonth, "Plano trimestral em reais (ex: 24,90)", amount90) { amount90 = it }
+                IconField(Icons.Filled.TrendingUp, "Plano anual em reais (ex: 89,90)", amount365) { amount365 = it }
+                IconField(Icons.Filled.VpnKey, "Sua chave Pix (aleatória, e-mail, CPF...)", pix) { pix = it }
+                IconField(Icons.Filled.Person, "Nome do titular da conta", recvName) { recvName = it }
+                IconField(Icons.Filled.AccountBalance, "Banco (ex: Nubank)", bank) { bank = it }
+                IconField(Icons.Filled.LocationCity, "Sua cidade", recvCity) { recvCity = it }
+                IconField(Icons.Filled.Phone, "Contato (WhatsApp ou Instagram)", contact) { contact = it }
+                BigButton("SALVAR ALTERAÇÕES", true) { saveConfig() }
+                BigButton("Copiar Todos os Dados", false) {
+                    clipboard.setText(AnnotatedString(
+                        "Mensal: R$ $amount\nTrimestral: R$ $amount90\nAnual: R$ $amount365\nChave Pix: $pix\nTitular: $recvName\nBanco: $bank\nCidade: $recvCity\nContato: $contact",
+                    ))
+                    failed = false; info = "Dados copiados."
+                }
+                Msg(info, failed)
             }
         }
         item {
-            Column(Modifier.fillMaxWidth().adminCard().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Ativar Premium de alguém", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text("E-mail da conta") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                    Action("+30 dias", Blue) { grant(30) }
-                    Action("+90 dias", Blue) { grant(90) }
-                    Action("+1 ano", Blue) { grant(365) }
-                    Action("Remover", Red) { grant(0) }
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color(0xFF0D0A14))
+                    .border(1.dp, Color(0xAAFF1F3D), RoundedCornerShape(20.dp)).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Icon(Icons.Filled.Star, null, tint = Red, modifier = Modifier.size(30.dp))
+                    Text("Ativar Premium de alguém", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 }
-                Msg(info, failed)
+                IconField(Icons.Filled.Person, "E-mail da conta", email) { email = it }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Action(if (days == 30) "● 30 dias" else "30 dias", Blue) { days = 30 }
+                    Action(if (days == 90) "● 90 dias" else "90 dias", Blue) { days = 90 }
+                    Action(if (days == 365) "● 1 ano" else "1 ano", Blue) { days = 365 }
+                }
+                BigButton("Ativar Premium", true) { grant(days) }
+                Action("Remover Premium desta conta", Red) { grant(0) }
             }
         }
         item { Text("Premium ativos (${list.size})", color = Dim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
