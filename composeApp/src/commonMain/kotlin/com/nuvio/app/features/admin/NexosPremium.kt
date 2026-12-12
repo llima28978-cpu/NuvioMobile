@@ -4,6 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -83,55 +86,130 @@ fun NexosPremiumHost() {
 
 @Composable
 private fun NexosPremiumDialog(onDismiss: () -> Unit) {
+    var tab by remember { mutableStateOf(0) }
     var price by remember { mutableStateOf("") }
     var pix by remember { mutableStateOf("") }
     var contact by remember { mutableStateOf("") }
+    var amountRaw by remember { mutableStateOf("") }
+    var recvName by remember { mutableStateOf("") }
+    var recvCity by remember { mutableStateOf("") }
+    var code by remember { mutableStateOf<String?>(null) }
+    var codeFailed by remember { mutableStateOf(false) }
     var copied by remember { mutableStateOf(false) }
     val clipboard = LocalClipboardManager.current
+    val auth by AuthRepository.state.collectAsState()
+    val email = (auth as? AuthState.Authenticated)?.email.orEmpty()
     LaunchedEffect(Unit) {
         price = runCatching { NexosRemote.config("premium_price") }.getOrNull().orEmpty()
         pix = runCatching { NexosRemote.config("premium_pix") }.getOrNull().orEmpty()
         contact = runCatching { NexosRemote.config("premium_contact") }.getOrNull().orEmpty()
+        amountRaw = runCatching { NexosRemote.config("premium_amount") }.getOrNull().orEmpty()
+        recvName = runCatching { NexosRemote.config("premium_name") }.getOrNull().orEmpty()
+        recvCity = runCatching { NexosRemote.config("premium_city") }.getOrNull().orEmpty()
     }
+    // Ao abrir a aba "Pagar", cria (ou reaproveita) o código desse pedido.
+    LaunchedEffect(tab) {
+        if (tab == 1 && code == null) {
+            val r = runCatching { SupabaseProvider.client.postgrest.rpc("request_premium").decodeAs<String>() }
+            code = r.getOrNull()
+            codeFailed = r.isFailure
+        }
+    }
+    val payload = remember(pix, amountRaw, recvName, recvCity, code) {
+        val c = code
+        if (pix.isBlank() || c == null) null
+        else runCatching { NexosPix.payload(pix, recvName, recvCity, NexosPix.amount(amountRaw), c) }.getOrNull()
+    }
+    val qr = remember(payload) { payload?.let { runCatching { NexosQr.encode(it) }.getOrNull() } }
+
     Dialog(onDismissRequest = onDismiss) {
         Column(
             Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(22.dp))
                 .background(Color(0xFF12172A))
+                .verticalScroll(rememberScrollState())
                 .padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text("NEXOS Premium", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("VANTAGENS", "PAGAR").forEachIndexed { i, label ->
+                    Text(
+                        label,
+                        color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (tab == i) Color(0xFFE5213B) else Color(0xFF1E2542))
+                            .clickable { tab = i }
+                            .padding(vertical = 10.dp),
+                    )
+                }
+            }
             if (NexosPremium.isPremium) {
                 Text("Seu Premium está ativo até ${prettyDate(NexosPremium.until)}.", color = Color(0xFF7CE39B), fontSize = 14.sp)
             }
-            Text("Até 6 perfis (grátis: 2)", color = Color.White, fontSize = 14.sp)
-            Text("Transmitir para a TV (Cast)", color = Color.White, fontSize = 14.sp)
-            Text("Filtros por gênero, ano e nota", color = Color.White, fontSize = 14.sp)
-            Text("Seção \"Para você\" com recomendações", color = Color.White, fontSize = 14.sp)
-            if (price.isNotBlank()) {
-                Text(price, color = Color(0xFF4D8DFF), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            }
-            if (pix.isNotBlank()) {
-                Text("Pague por Pix e mande o comprovante:", color = Color(0xFF8E93A6), fontSize = 12.sp)
-                Text(pix, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            if (tab == 0) {
+                Text("Até 6 perfis (grátis: 2)", color = Color.White, fontSize = 14.sp)
+                Text("Transmitir para a TV (Cast)", color = Color.White, fontSize = 14.sp)
+                Text("Filtros por gênero, ano e nota", color = Color.White, fontSize = 14.sp)
+                Text("Seção \"Para você\" com recomendações", color = Color.White, fontSize = 14.sp)
+                Text("Ícones alternativos do app", color = Color.White, fontSize = 14.sp)
+                Text("Estrela dourada no seu perfil", color = Color.White, fontSize = 14.sp)
+                if (price.isNotBlank()) {
+                    Text(price, color = Color(0xFF4D8DFF), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                }
                 Text(
-                    if (copied) "Chave copiada!" else "COPIAR CHAVE PIX",
-                    color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                    "QUERO SER PREMIUM", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
                         .background(Color(0xFFE5213B))
-                        .clickable { clipboard.setText(AnnotatedString(pix)); copied = true }
+                        .clickable { tab = 1 }
                         .padding(vertical = 12.dp),
                 )
-            }
-            if (contact.isNotBlank()) {
-                Text("Contato: $contact", color = Color(0xFFB8C2E8), fontSize = 13.sp)
-            }
-            if (price.isBlank() && pix.isBlank()) {
-                Text("Em breve.", color = Color(0xFF8E93A6), fontSize = 13.sp)
+            } else {
+                if (pix.isBlank()) {
+                    Text("Pagamento em breve.", color = Color(0xFF8E93A6), fontSize = 14.sp)
+                } else {
+                    val amt = NexosPix.amount(amountRaw)
+                    Text(
+                        if (amt != null) "Valor: R$ " + amt.replace('.', ',') else price,
+                        color = Color(0xFF4D8DFF), fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                    )
+                    if (qr != null) {
+                        NexosQrView(qr, Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)))
+                        Text("Abra o app do seu banco e pague por QR Code", color = Color(0xFF8E93A6), fontSize = 12.sp)
+                    } else if (codeFailed) {
+                        Text("Não consegui gerar o pedido. Confira a internet e tente de novo.", color = Color(0xFFFF6B6B), fontSize = 13.sp)
+                    } else {
+                        Text("Gerando QR Code...", color = Color(0xFF8E93A6), fontSize = 13.sp)
+                    }
+                    if (payload != null) {
+                        Text(
+                            if (copied) "Copiado!" else "COPIAR PIX COPIA E COLA",
+                            color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color(0xFF2A55D6))
+                                .clickable { clipboard.setText(AnnotatedString(payload)); copied = true }
+                                .padding(vertical = 12.dp),
+                        )
+                    }
+                    val c = code
+                    if (c != null) {
+                        Text("Seu código do pedido: $c", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            "Depois de pagar, mande o comprovante com esse código" +
+                                (if (email.isNotBlank()) " e o e-mail $email" else "") +
+                                (if (contact.isNotBlank()) " para $contact" else "") +
+                                ". O Premium é ativado assim que o pagamento for conferido.",
+                            color = Color(0xFFB8C2E8), fontSize = 12.sp,
+                        )
+                    }
+                }
             }
             Text(
                 "FECHAR", color = Color(0xFF8E93A6), fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,

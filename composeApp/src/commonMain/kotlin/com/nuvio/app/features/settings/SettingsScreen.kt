@@ -183,7 +183,8 @@ fun SettingsScreen(
         }.collectAsStateWithLifecycle()
         val appIconScope = rememberCoroutineScope()
         val onAppIconSelected: (AppIconOption) -> Unit = { icon ->
-            appIconScope.launch { AppIconRepository.select(icon) }
+            val apply = { appIconScope.launch { AppIconRepository.select(icon) }; Unit }
+            if (icon == AppIconOption.ORIGINAL) apply() else com.nuvio.app.features.admin.NexosPremium.gate(apply)
         }
         val tmdbSettings by remember {
             TmdbSettingsRepository.ensureLoaded()

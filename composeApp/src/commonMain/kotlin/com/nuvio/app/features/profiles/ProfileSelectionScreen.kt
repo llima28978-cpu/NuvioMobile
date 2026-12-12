@@ -455,7 +455,7 @@ private fun ProfileAvatarCard(
         Text(
             text = profile.name.ifBlank {
                 stringResource(Res.string.profile_label_number, profile.profileIndex)
-            },
+            } + if (com.nuvio.app.features.admin.NexosPremium.isPremium) " ★" else "",
             style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
             color = MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.SemiBold,
