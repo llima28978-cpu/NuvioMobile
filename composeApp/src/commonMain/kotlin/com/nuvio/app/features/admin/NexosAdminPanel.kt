@@ -6,6 +6,18 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.filled.AdminPanelSettings
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Campaign
+import androidx.compose.material.icons.filled.ChatBubble
+import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -139,61 +151,104 @@ fun NexosAdminPanelDialog(isOwner: Boolean, onDismiss: () -> Unit) {
     ) { AdminPanel(isOwner = isOwner, onBack = onDismiss) }
 }
 
+private data class AdminTile(val key: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val tint: Color)
+
 @Composable
 private fun AdminPanel(isOwner: Boolean, onBack: () -> Unit) {
-    val tabs = buildList {
-        add("Denúncias"); add("Comentários"); add("Usuários"); add("Avisos"); add("Addons"); add("Premium"); add("Números")
-        if (isOwner) add("Admins")
+    val tiles = buildList {
+        add(AdminTile("Usuários", "Usuários", Icons.Filled.People, Color(0xFF4D8DFF)))
+        add(AdminTile("Premium", "Planos e Premium", Icons.Filled.WorkspacePremium, Color(0xFFFFC64A)))
+        add(AdminTile("Denúncias", "Denúncias", Icons.Filled.Flag, Color(0xFFFF4D5E)))
+        add(AdminTile("Comentários", "Comentários", Icons.Filled.ChatBubble, Color(0xFF7CE39B)))
+        add(AdminTile("Avisos", "Avisos", Icons.Filled.Campaign, Color(0xFFFF9F43)))
+        add(AdminTile("Addons", "Addons", Icons.Filled.Extension, Color(0xFFB07CFF)))
+        add(AdminTile("Números", "Estatísticas", Icons.Filled.BarChart, Color(0xFF4D8DFF)))
+        if (isOwner) add(AdminTile("Admins", "Admins", Icons.Filled.AdminPanelSettings, Color(0xFFFF4D5E)))
     }
-    var tab by remember { mutableStateOf(0) }
-    Column(modifier = Modifier.fillMaxSize().background(Color(0xFF070B18)).statusBarsPadding().navigationBarsPadding()) {
+    var current by remember { mutableStateOf<String?>(null) }
+    val neon = androidx.compose.ui.graphics.Brush.linearGradient(listOf(Red, Blue))
+    Column(
+        modifier = Modifier.fillMaxSize()
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF14091A), Color(0xFF070B18), Color(0xFF060812))))
+            .statusBarsPadding().navigationBarsPadding(),
+    ) {
         Row(
-            modifier = Modifier.fillMaxWidth()
-                .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xFF14297A), Color(0xFF3B0F1C))))
-                .padding(horizontal = 16.dp, vertical = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar", tint = Color.White,
-                modifier = Modifier.size(24.dp).clickable { onBack() })
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Painel ADM", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text("NEXOS STREM", color = Color(0xB3FFFFFF), fontSize = 11.sp, letterSpacing = 2.sp)
-            }
+                modifier = Modifier.size(26.dp).clickable { if (current != null) current = null else onBack() })
+            Icon(Icons.Filled.WorkspacePremium, null, tint = Color(0xFFFFC64A), modifier = Modifier.size(26.dp))
+            Text(
+                tiles.firstOrNull { it.key == current }?.label ?: "Painel ADM",
+                color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f),
+            )
             Text(
                 if (isOwner) "OWNER" else "ADMIN",
                 color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(if (isOwner) Red else Blue).padding(horizontal = 10.dp, vertical = 4.dp),
             )
         }
-        androidx.compose.foundation.layout.Spacer(Modifier.size(10.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            tabs.forEachIndexed { i, name ->
+        val open = current
+        if (open == null) {
+            Column(
+                modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(CardBg)
+                        .border(1.dp, neon, RoundedCornerShape(18.dp)).padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    Box(
+                        Modifier.size(56.dp).clip(androidx.compose.foundation.shape.CircleShape).border(2.dp, neon, androidx.compose.foundation.shape.CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) { Text("N", color = Red, fontSize = 26.sp, fontWeight = FontWeight.Black) }
+                    Column {
+                        Text(if (isOwner) "Olá, Dono" else "Olá, Admin", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text("Painel de controle do NEXOS STREM", color = Dim, fontSize = 12.sp)
+                    }
+                }
+                tiles.chunked(2).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        row.forEach { t ->
+                            Column(
+                                Modifier.weight(1f).height(112.dp).clip(RoundedCornerShape(18.dp)).background(CardBg)
+                                    .border(1.dp, neon, RoundedCornerShape(18.dp)).clickable { current = t.key }.padding(14.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center,
+                            ) {
+                                Icon(t.icon, null, tint = t.tint, modifier = Modifier.size(34.dp))
+                                Spacer(Modifier.height(10.dp))
+                                Text(t.label, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                        if (row.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
                 Text(
-                    name,
-                    color = if (i == tab) Color.White else Dim,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clip(RoundedCornerShape(20.dp))
-                        .background(if (i == tab) Red else CardBg)
-                        .clickable { tab = i }
-                        .padding(horizontal = 16.dp, vertical = 9.dp),
+                    "Sair do Painel", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                        .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Red, Blue)))
+                        .clickable { onBack() }.padding(vertical = 15.dp),
                 )
+                Spacer(Modifier.height(16.dp))
             }
-        }
-        Column(modifier = Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp)) {
-            when (tabs[tab]) {
-                "Denúncias" -> ReportsTab()
-                "Comentários" -> CommentsTab()
-                "Usuários" -> UsersTab()
-                "Avisos" -> AnnouncementsTab()
-                "Addons" -> AddonsTab()
-                "Premium" -> PremiumTab()
-                "Números" -> StatsTab()
-                "Admins" -> AdminsTab()
+        } else {
+            Column(modifier = Modifier.weight(1f).fillMaxWidth().padding(top = 4.dp)) {
+                when (open) {
+                    "Denúncias" -> ReportsTab()
+                    "Comentários" -> CommentsTab()
+                    "Usuários" -> UsersTab()
+                    "Avisos" -> AnnouncementsTab()
+                    "Addons" -> AddonsTab()
+                    "Premium" -> PremiumTab()
+                    "Números" -> StatsTab()
+                    "Admins" -> AdminsTab()
+                }
             }
         }
     }

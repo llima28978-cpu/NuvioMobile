@@ -3,6 +3,8 @@ package com.nuvio.app.features.admin
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
@@ -105,12 +107,32 @@ fun NexosPremiumHost() {
 
 private val Gold = Color(0xFFFFC64A)
 private val GoldDeep = Color(0xFFE59A12)
-private val Panel = Color(0xFF141A33)
+private val Panel = Color(0xFF0F1428)
 private val Muted = Color(0xFF9AA3C7)
+private val NeonRed = Color(0xFFFF1F3D)
+private val NeonBlue = Color(0xFF2D6BFF)
+private val NeonBrush = Brush.horizontalGradient(listOf(NeonRed, NeonBlue))
 
-private data class PlanInfo(val days: Int, val name: String, val months: Int, val amount: String, val badge: String?)
+private data class PlanInfo(val days: Int, val name: String, val months: Int, val amount: String, val badge: String?, val unit: String)
 
 private fun money(amount: String): String = "R$ " + amount.replace('.', ',')
+
+private fun Modifier.neonCard(selected: Boolean): Modifier = this
+    .clip(RoundedCornerShape(18.dp))
+    .background(Panel)
+    .border(
+        if (selected) 2.dp else 1.dp,
+        if (selected) Brush.linearGradient(listOf(NeonRed, NeonBlue)) else Brush.linearGradient(listOf(Color(0x33FFFFFF), Color(0x22FFFFFF))),
+        RoundedCornerShape(18.dp),
+    )
+
+@Composable
+private fun NeonButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Text(
+        label, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(NeonBrush).clickable(onClick = onClick).padding(vertical = 16.dp),
+    )
+}
 
 /** Botão de coroa para a tela inicial. */
 @Composable
@@ -157,9 +179,9 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
     }
     val plans = remember(amount30, amount90, amount365) {
         buildList {
-            if (amount30.isNotBlank()) add(PlanInfo(30, "Mensal", 1, amount30, null))
-            if (amount90.isNotBlank()) add(PlanInfo(90, "Trimestral", 3, amount90, "MAIS POPULAR"))
-            if (amount365.isNotBlank()) add(PlanInfo(365, "Anual", 12, amount365, "MELHOR PREÇO"))
+            if (amount30.isNotBlank()) add(PlanInfo(30, "Plano Mensal", 1, amount30, null, "/ mês"))
+            if (amount90.isNotBlank()) add(PlanInfo(90, "Plano Trimestral", 3, amount90, "Mais Popular", "/ 3 meses"))
+            if (amount365.isNotBlank()) add(PlanInfo(365, "Plano Anual", 12, amount365, null, "/ ano"))
         }
     }
     LaunchedEffect(plans) { if (plans.none { it.days == selected } && plans.isNotEmpty()) selected = plans.first().days }
@@ -167,7 +189,7 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
 
     // Ao ir para o pagamento, cria (ou reaproveita) o pedido desse plano.
     LaunchedEffect(step, selected) {
-        if (step == 1) {
+        if (step == 2) {
             code = null; codeFailed = false; copied = false
             val r = runCatching {
                 SupabaseProvider.client.postgrest.rpc("request_premium", buildJsonObject { put("p_days", selected) }).decodeAs<String>()
@@ -181,6 +203,7 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
         else runCatching { NexosPix.payload(pix, recvName, recvCity, plan.amount, c) }.getOrNull()
     }
     val qr = remember(payload) { payload?.let { runCatching { NexosQr.encode(it) }.getOrNull() } }
+    val title = when (step) { 0 -> "Premium"; 1 -> "Planos Premium"; else -> "Pagamento" }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -189,7 +212,7 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Brush.verticalGradient(listOf(Color(0xFF1B1530), Color(0xFF0B0F24), Color(0xFF07080F)))),
+                .background(Brush.verticalGradient(listOf(Color(0xFF1A0A18), Color(0xFF0A0D1F), Color(0xFF060812)))),
         ) {
             Column(
                 Modifier
@@ -204,26 +227,28 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         Modifier.size(40.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.08f))
-                            .clickable { if (step == 1) step = 0 else onDismiss() },
+                            .clickable { if (step > 0) step -= 1 else onDismiss() },
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            if (step == 1) Icons.AutoMirrored.Filled.ArrowBack else Icons.Filled.Close,
+                            if (step > 0) Icons.AutoMirrored.Filled.ArrowBack else Icons.Filled.Close,
                             contentDescription = "Voltar", tint = Color.White, modifier = Modifier.size(20.dp),
                         )
                     }
-                    if (step == 1) Text("Pagamento", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(title, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                     Box(Modifier.size(40.dp))
                 }
 
                 if (step == 0) {
-                    Box(
-                        Modifier.size(78.dp).clip(CircleShape)
-                            .background(Brush.linearGradient(listOf(Gold, GoldDeep))),
-                        contentAlignment = Alignment.Center,
-                    ) { Icon(Icons.Filled.WorkspacePremium, null, tint = Color(0xFF3A2500), modifier = Modifier.size(44.dp)) }
-                    Text("NEXOS Premium", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("Mais do app, do seu jeito.", color = Muted, fontSize = 14.sp)
+                    Spacer(Modifier.height(10.dp))
+                    Text("NEXOS", color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.Black, letterSpacing = 4.sp)
+                    Text("STREM", color = NeonRed, fontSize = 44.sp, fontWeight = FontWeight.Black, letterSpacing = 8.sp)
+                    Icon(Icons.Filled.WorkspacePremium, null, tint = Gold, modifier = Modifier.size(84.dp))
+                    Text("Seja Premium!", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(
+                        "Desbloqueie o máximo do NEXOS STREM e tenha uma experiência ainda melhor!",
+                        color = Muted, fontSize = 14.sp, textAlign = TextAlign.Center,
+                    )
                     if (NexosPremium.isPremium) {
                         Text(
                             "★ Premium ativo até ${prettyDate(NexosPremium.until)}",
@@ -231,10 +256,7 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
                             modifier = Modifier.clip(RoundedCornerShape(50)).background(Gold).padding(horizontal = 14.dp, vertical = 7.dp),
                         )
                     }
-                    Column(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Panel).padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(11.dp),
-                    ) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         listOf(
                             "Até 6 perfis (no grátis são 2)",
                             "Transmitir para a TV (Cast)",
@@ -244,101 +266,121 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
                             "Estrela dourada no seu perfil",
                         ).forEach { line ->
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Box(Modifier.size(22.dp).clip(CircleShape).background(Gold.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
-                                    Icon(Icons.Filled.Check, null, tint = Gold, modifier = Modifier.size(15.dp))
+                                Box(Modifier.size(24.dp).clip(RoundedCornerShape(7.dp)).background(NeonBlue), contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Filled.Check, null, tint = Color.White, modifier = Modifier.size(16.dp))
                                 }
-                                Text(line, color = Color.White, fontSize = 14.sp)
+                                Text(line, color = Color.White, fontSize = 15.sp)
                             }
                         }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    NeonButton(if (NexosPremium.isPremium) "Renovar Premium" else "Ver Planos") { step = 1 }
+                    if (NexosPremium.isPremium) {
+                        Text("Já sou Premium", color = Muted, fontSize = 14.sp, modifier = Modifier.clickable(onClick = onDismiss).padding(8.dp))
+                    }
+                } else if (step == 1) {
+                    Row(
+                        Modifier.fillMaxWidth().neonCard(true).padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        Icon(Icons.Filled.WorkspacePremium, null, tint = Gold, modifier = Modifier.size(44.dp))
+                        Text("Assine agora e aproveite todos os benefícios!", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                     }
                     if (plans.isEmpty()) {
                         Text(if (loaded) "Os planos chegam em breve." else "Carregando planos...", color = Muted, fontSize = 14.sp)
                     }
-                    val base = amount30.toDoubleOrNull()
                     plans.forEach { p ->
                         val isSel = p.days == selected
-                        val value = p.amount.toDouble()
-                        val perMonth = value / p.months
-                        val savePct = if (base != null && base > 0 && p.months > 1) {
-                            ((1.0 - value / (base * p.months)) * 100).toInt()
-                        } else 0
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(18.dp))
-                                .background(if (isSel) Color(0xFF241D12) else Panel)
-                                .border(if (isSel) 2.dp else 1.dp, if (isSel) Gold else Color(0x33FFFFFF), RoundedCornerShape(18.dp))
-                                .clickable { selected = p.days }
-                                .padding(16.dp),
+                        Row(
+                            Modifier.fillMaxWidth().neonCard(isSel).clickable { selected = p.days }.padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text(p.name, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                                    if (p.months > 1) Text("equivale a " + money(NexosPix.amount(perMonth.toString()) ?: "") + " por mês", color = Muted, fontSize = 12.sp)
-                                    else Text("Renove quando quiser", color = Muted, fontSize = 12.sp)
-                                    if (savePct > 0) Text("Economize $savePct%", color = Color(0xFF7CE39B), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Icon(Icons.Filled.WorkspacePremium, null, tint = if (isSel) Gold else Muted, modifier = Modifier.size(30.dp))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(p.name, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                    if (p.badge != null) {
+                                        Text(
+                                            p.badge, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(NeonRed).padding(horizontal = 7.dp, vertical = 2.dp),
+                                        )
+                                    }
                                 }
-                                Text(money(p.amount), color = if (isSel) Gold else Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                                Text("Pagamento por Pix, sem renovação automática", color = Muted, fontSize = 11.sp)
+                                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Text(money(p.amount), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                                    Text(p.unit, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(bottom = 3.dp))
+                                }
                             }
-                            if (p.badge != null) {
-                                Text(
-                                    p.badge, color = Color(0xFF3A2500), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold,
-                                    modifier = Modifier.align(Alignment.TopEnd).offset(y = (-26).dp)
-                                        .clip(RoundedCornerShape(50)).background(Gold).padding(horizontal = 10.dp, vertical = 3.dp),
-                                )
-                            }
+                            Box(
+                                Modifier.size(24.dp).clip(CircleShape).border(2.dp, if (isSel) NeonRed else Muted, CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) { if (isSel) Box(Modifier.size(12.dp).clip(CircleShape).background(NeonRed)) }
                         }
                     }
-                    if (plan != null) {
-                        Text(
-                            if (NexosPremium.isPremium) "RENOVAR PREMIUM" else "QUERO SER PREMIUM",
-                            color = Color(0xFF3A2500), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                                .background(Brush.horizontalGradient(listOf(Gold, GoldDeep)))
-                                .clickable { step = 1 }.padding(vertical = 16.dp),
-                        )
-                    }
+                    if (plan != null) NeonButton("Continuar para Pagamento") { step = 2 }
                 } else {
-                    if (pix.isBlank() || plan == null) {
+                    if (plan == null) {
                         Text("Pagamento em breve.", color = Muted, fontSize = 15.sp)
                     } else {
-                        Text("Plano ${plan.name}", color = Muted, fontSize = 14.sp)
-                        Text(money(plan.amount), color = Gold, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
-                        if (qr != null) {
-                            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.White).padding(10.dp)) {
-                                NexosQrView(qr, Modifier.fillMaxWidth())
+                        Row(
+                            Modifier.fillMaxWidth().neonCard(true).padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
+                            Icon(Icons.Filled.WorkspacePremium, null, tint = Gold, modifier = Modifier.size(44.dp))
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(plan.name, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                Text(money(plan.amount), color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+                                Text("Pagamento único, sem renovação automática", color = Muted, fontSize = 12.sp)
                             }
-                            Text("Abra o app do seu banco e pague por QR Code (Pix)", color = Muted, fontSize = 12.sp, textAlign = TextAlign.Center)
-                        } else if (codeFailed) {
-                            Text("Não consegui gerar o pedido. Confira a internet e tente de novo.", color = Color(0xFFFF6B6B), fontSize = 13.sp, textAlign = TextAlign.Center)
+                        }
+                        Text("Método de pagamento", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.fillMaxWidth())
+                        Row(
+                            Modifier.fillMaxWidth().neonCard(true).padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Pix", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                Text("Pagamento instantâneo", color = Muted, fontSize = 12.sp)
+                            }
+                            Box(Modifier.size(24.dp).clip(CircleShape).border(2.dp, NeonRed, CircleShape), contentAlignment = Alignment.Center) {
+                                Box(Modifier.size(12.dp).clip(CircleShape).background(NeonRed))
+                            }
+                        }
+                        if (pix.isBlank()) {
+                            Text("Pagamento em breve.", color = Muted, fontSize = 14.sp)
                         } else {
-                            Text("Gerando QR Code...", color = Muted, fontSize = 13.sp)
-                        }
-                        if (payload != null) {
-                            Text(
-                                if (copied) "✓ COPIADO" else "COPIAR PIX COPIA E COLA",
-                                color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                                    .background(Color(0xFF2A55D6))
-                                    .clickable { clipboard.setText(AnnotatedString(payload)); copied = true }
-                                    .padding(vertical = 14.dp),
-                            )
-                        }
-                        val c = code
-                        if (c != null) {
-                            Column(
-                                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Panel).padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                Text("Código do seu pedido", color = Muted, fontSize = 12.sp)
-                                Text(c, color = Gold, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
-                                Text(
-                                    "Depois de pagar, mande o comprovante com esse código" +
-                                        (if (email.isNotBlank()) " e o e-mail $email" else "") +
-                                        (if (contact.isNotBlank()) " para $contact" else "") +
-                                        ". O Premium é ativado assim que o pagamento for conferido.",
-                                    color = Color(0xFFB8C2E8), fontSize = 12.sp,
-                                )
+                            if (qr != null) {
+                                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.White).padding(10.dp)) {
+                                    NexosQrView(qr, Modifier.fillMaxWidth())
+                                }
+                                Text("Abra o app do seu banco e pague por QR Code (Pix)", color = Muted, fontSize = 12.sp, textAlign = TextAlign.Center)
+                            } else if (codeFailed) {
+                                Text("Não consegui gerar o pedido. Confira a internet e tente de novo.", color = Color(0xFFFF6B6B), fontSize = 13.sp, textAlign = TextAlign.Center)
+                            } else {
+                                Text("Gerando QR Code...", color = Muted, fontSize = 13.sp)
+                            }
+                            if (payload != null) {
+                                NeonButton(if (copied) "✓ Copiado" else "Copiar Pix copia e cola") {
+                                    clipboard.setText(AnnotatedString(payload)); copied = true
+                                }
+                            }
+                            val c = code
+                            if (c != null) {
+                                Column(
+                                    Modifier.fillMaxWidth().neonCard(false).padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Text("Código do seu pedido", color = Muted, fontSize = 12.sp)
+                                    Text(c, color = Gold, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+                                    Text(
+                                        "Depois de pagar, mande o comprovante com esse código" +
+                                            (if (email.isNotBlank()) " e o e-mail $email" else "") +
+                                            (if (contact.isNotBlank()) " para $contact" else "") +
+                                            ". O Premium é ativado assim que o pagamento for conferido.",
+                                        color = Color(0xFFB8C2E8), fontSize = 12.sp,
+                                    )
+                                }
                             }
                         }
                     }
