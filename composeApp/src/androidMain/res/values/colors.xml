@@ -2,5 +2,5 @@
 <resources>
     <color name="app_icon_background">#000000</color>
     <color name="nuvio_background">#07080F</color>
-    <color name="nexos_splash_black">#FF000000</color>
+    <color name="nexos_splash_black">#FF07080F</color>
 </resources>
