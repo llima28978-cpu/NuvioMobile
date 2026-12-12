@@ -454,7 +454,7 @@ fun NativeProfileSwitcherPopup(
                                     )
                                 }
 
-                                if (profiles.size < MAX_PROFILES) {
+                                if (profiles.size < com.nuvio.app.features.admin.NexosPremium.maxProfiles) {
                                     PopupAddProfileBubble(
                                         delayMs = profiles.size * 50,
                                         onClick = {

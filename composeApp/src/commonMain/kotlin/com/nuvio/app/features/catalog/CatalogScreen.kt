@@ -246,7 +246,7 @@ fun CatalogScreen(
                         }
                     }
                 }
-                if (!isLiveCatalog && uiState.items.isNotEmpty() && (genreOptions.isNotEmpty() || yearOptions.isNotEmpty())) {
+                if (com.nuvio.app.features.admin.NexosPremium.isPremium && !isLiveCatalog && uiState.items.isNotEmpty() && (genreOptions.isNotEmpty() || yearOptions.isNotEmpty())) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         androidx.compose.foundation.layout.Row(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),

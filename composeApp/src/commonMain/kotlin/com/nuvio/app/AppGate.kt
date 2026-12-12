@@ -82,6 +82,7 @@ internal fun AppGate(
     appGateController: AppGateController?,
 ) {
     PreloadAppBrandWordmark()
+    com.nuvio.app.features.admin.NexosPremiumHost()
     if (bypassAppGate) {
         MainAppContent(
             initialTab = initialTab,

@@ -142,7 +142,7 @@ fun NexosAdminPanelDialog(isOwner: Boolean, onDismiss: () -> Unit) {
 @Composable
 private fun AdminPanel(isOwner: Boolean, onBack: () -> Unit) {
     val tabs = buildList {
-        add("Denúncias"); add("Comentários"); add("Usuários"); add("Avisos"); add("Addons"); add("Números")
+        add("Denúncias"); add("Comentários"); add("Usuários"); add("Avisos"); add("Addons"); add("Premium"); add("Números")
         if (isOwner) add("Admins")
     }
     var tab by remember { mutableStateOf(0) }
@@ -191,6 +191,7 @@ private fun AdminPanel(isOwner: Boolean, onBack: () -> Unit) {
                 "Usuários" -> UsersTab()
                 "Avisos" -> AnnouncementsTab()
                 "Addons" -> AddonsTab()
+                "Premium" -> PremiumTab()
                 "Números" -> StatsTab()
                 "Admins" -> AdminsTab()
             }
@@ -442,6 +443,84 @@ private fun AddonsTab() {
         }
         if (links.isEmpty()) {
             item { Text("Nenhum addon na lista ainda.", color = Dim, fontSize = 13.sp) }
+        }
+    }
+}
+
+@Serializable
+private data class PremiumEntry(val email: String, @SerialName("expires_at") val expiresAt: String)
+
+@Composable
+private fun PremiumTab() {
+    val scope = rememberCoroutineScope()
+    var price by remember { mutableStateOf("") }
+    var pix by remember { mutableStateOf("") }
+    var contact by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var info by remember { mutableStateOf<String?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    var list by remember { mutableStateOf<List<PremiumEntry>>(emptyList()) }
+    var reload by remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) {
+        price = runCatching { NexosRemote.config("premium_price") }.getOrNull().orEmpty()
+        pix = runCatching { NexosRemote.config("premium_pix") }.getOrNull().orEmpty()
+        contact = runCatching { NexosRemote.config("premium_contact") }.getOrNull().orEmpty()
+    }
+    LaunchedEffect(reload) {
+        runCatching { SupabaseProvider.client.postgrest.rpc("admin_list_premium").decodeList<PremiumEntry>() }.onSuccess { list = it }
+    }
+    fun saveConfig() {
+        scope.launch {
+            runCatching {
+                for ((k, v) in listOf("premium_price" to price, "premium_pix" to pix, "premium_contact" to contact)) {
+                    SupabaseProvider.client.postgrest.from("app_config").upsert(buildJsonObject { put("key", k); put("value", v.trim()) })
+                }
+            }.onSuccess { failed = false; info = "Dados salvos." }.onFailure { failed = true; info = "Falha ao salvar." }
+        }
+    }
+    fun grant(days: Int) {
+        val e = email.trim()
+        if (e.isBlank()) { failed = true; info = "Digite o e-mail da conta."; return }
+        scope.launch {
+            runCatching {
+                SupabaseProvider.client.postgrest.rpc("admin_set_premium", buildJsonObject { put("p_email", e); put("p_days", days) })
+            }.onSuccess {
+                failed = false; info = if (days > 0) "Premium ativado por $days dias." else "Premium removido."; reload++
+            }.onFailure { failed = true; info = "Não achei essa conta (confira o e-mail)." }
+        }
+    }
+    LazyColumn(
+        Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            Column(Modifier.fillMaxWidth().adminCard().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Dados que aparecem no app", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                OutlinedTextField(value = price, onValueChange = { price = it }, label = { Text("Preço (ex: R$ 9,90 por mês)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = pix, onValueChange = { pix = it }, label = { Text("Sua chave Pix") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = contact, onValueChange = { contact = it }, label = { Text("Contato (WhatsApp ou Instagram)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Action("SALVAR", Blue) { saveConfig() }
+            }
+        }
+        item {
+            Column(Modifier.fillMaxWidth().adminCard().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Ativar Premium de alguém", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text("E-mail da conta") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                    Action("+30 dias", Blue) { grant(30) }
+                    Action("+90 dias", Blue) { grant(90) }
+                    Action("+1 ano", Blue) { grant(365) }
+                    Action("Remover", Red) { grant(0) }
+                }
+                Msg(info, failed)
+            }
+        }
+        item { Text("Premium ativos (${list.size})", color = Dim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+        items(list) { p ->
+            Row(Modifier.fillMaxWidth().adminCard().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(p.email, color = Color.White, fontSize = 13.sp, modifier = Modifier.weight(1f), maxLines = 1)
+                Text("até " + p.expiresAt.take(10), color = Dim, fontSize = 12.sp)
+            }
         }
     }
 }

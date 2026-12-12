@@ -1266,7 +1266,7 @@ fun HomeScreen(
                         disintegrationRequest = continueWatchingDisintegrationRequest,
                     )
 
-                    if (forYouSection != null) {
+                    if (forYouSection != null && com.nuvio.app.features.admin.NexosPremium.isPremium) {
                         item(key = "nexos_para_voce", contentType = "catalog") {
                             HomeCatalogRowSection(
                                 section = forYouSection,

@@ -223,7 +223,7 @@ internal fun FoldControls(
                 IconTile(
                     icon = com.nuvio.app.features.cast.NexosCastIcon,
                     description = stringResource(Res.string.party_title),
-                    onClick = interact(onPartyClick),
+                    onClick = interact { com.nuvio.app.features.admin.NexosPremium.gate(onPartyClick) },
                     tint = if (partyActive) MaterialTheme.colorScheme.primary else Color.White,
                 )
             }

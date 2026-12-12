@@ -528,7 +528,7 @@ private fun PlayerHeader(
                             contentDescription = "Transmitir para a TV",
                             buttonSize = metrics.headerIconSize + 16.dp,
                             iconSize = metrics.headerIconSize,
-                            onClick = onPartyClick,
+                            onClick = { com.nuvio.app.features.admin.NexosPremium.gate(onPartyClick) },
                             tint = if (partyActive) MaterialTheme.colorScheme.primary else Color.White,
                         )
                     }
