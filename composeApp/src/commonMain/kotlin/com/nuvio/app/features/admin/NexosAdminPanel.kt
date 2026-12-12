@@ -313,6 +313,35 @@ private fun IconField(icon: ImageVector, label: String, value: String, onChange:
 }
 
 @Composable
+private fun GradBtn(label: String, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(30.dp)
+    Box(
+        Modifier.fillMaxWidth().clip(shape)
+            .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xFF2D6BFF), Color(0xFFFF1F3D))))
+            .border(1.dp, Color(0x88FFFFFF), shape)
+            .clickable { onClick() }.padding(vertical = 15.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(label, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+}
+
+@Composable
+private fun CardTitle(icon: ImageVector, title: String, tint: Color = Blue) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Icon(icon, null, tint = tint, modifier = Modifier.size(30.dp))
+        Text(title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun Chip(text: String, color: Color) {
+    Text(
+        text, color = color, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+        modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(color.copy(alpha = 0.15f))
+            .border(1.dp, color.copy(alpha = 0.6f), RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 5.dp),
+    )
+}
+
+@Composable
 private fun BigButton(label: String, red: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(16.dp)
     Box(
@@ -501,11 +530,22 @@ private fun AnnouncementsTab() {
     }
     LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(value = text, onValueChange = { if (it.length <= 300) text = it },
-                    label = { Text("Aviso para todos os usuários") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
-                Action("Publicar aviso", Blue) {
-                    if (text.isBlank()) return@Action
+            Column(Modifier.fillMaxWidth().adminCard().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                CardTitle(Icons.Filled.Campaign, "Novo Aviso", Red)
+                Box(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFF0E1224))
+                        .border(1.dp, Color(0x552D6BFF), RoundedCornerShape(16.dp)).padding(14.dp),
+                ) {
+                    if (text.isEmpty()) Text("Aviso para todos os usuários", color = Dim, fontSize = 16.sp)
+                    BasicTextField(
+                        value = text, onValueChange = { if (it.length <= 300) text = it },
+                        textStyle = TextStyle(color = Color.White, fontSize = 16.sp), cursorBrush = SolidColor(Color.White),
+                        modifier = Modifier.fillMaxWidth().height(80.dp),
+                    )
+                }
+                Text("${text.length} / 300 caracteres", color = Dim, fontSize = 12.sp, modifier = Modifier.align(Alignment.End))
+                GradBtn("Publicar aviso") {
+                    if (text.isBlank()) return@GradBtn
                     scope.launch {
                         runCatching {
                             SupabaseProvider.client.postgrest.from("announcements").insert(buildJsonObject { put("message", text.trim()) })
@@ -516,6 +556,7 @@ private fun AnnouncementsTab() {
                 Msg(info)
             }
         }
+        item { CardTitle(Icons.Filled.AccessTime, "Avisos recentes", Red) }
         items(items, key = { it.id }) { a ->
             Column(Modifier.fillMaxWidth().adminCard().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(a.message, color = Color.White, fontSize = 14.sp)
@@ -534,7 +575,7 @@ private fun AnnouncementsTab() {
                             reload++
                         }
                     }
-                    Text(if (a.active) "ativo" else "inativo", color = Dim, fontSize = 12.sp)
+                    Chip(if (a.active) "ATIVO" else "INATIVO", if (a.active) Blue else Dim)
                 }
             }
         }
@@ -568,26 +609,19 @@ private fun AddonsTab() {
     ) {
         item {
             Column(Modifier.fillMaxWidth().adminCard().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Adicionar addon para todos", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                CardTitle(Icons.Filled.Extension, "Adicionar addon para todos")
                 Text(
                     "Cole o link do manifesto. Cada aparelho recebe o addon uma vez, ao abrir o app.",
                     color = Dim, fontSize = 12.sp,
                 )
-                OutlinedTextField(
-                    value = input,
-                    onValueChange = { input = it },
-                    placeholder = { Text("https://.../manifest.json") },
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                IconField(Icons.Filled.Extension, "Link do manifesto (https://.../manifest.json)", input) { input = it }
                 Text(
                     "ADICIONAR",
                     color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Blue)
+                        .clip(RoundedCornerShape(30.dp))
+                        .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Blue, Red)))
                         .clickable {
                             val url = input.trim()
                             when {
@@ -596,7 +630,7 @@ private fun AddonsTab() {
                                 else -> { save(links + url, "Adicionado. Os aparelhos recebem ao abrir o app."); input = "" }
                             }
                         }
-                        .padding(vertical = 12.dp),
+                        .padding(vertical = 15.dp),
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
                 Msg(info, failed)
@@ -846,23 +880,31 @@ private fun StatsTab() {
         runCatching { SupabaseProvider.client.postgrest.rpc("admin_stats").decodeAs<Stats>() }
             .onSuccess { s = it }.onFailure { error = "Não foi possível carregar." }
     }
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Msg(error, true)
         s?.let {
+            Column(Modifier.fillMaxWidth().adminCard().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                CardTitle(Icons.Filled.BarChart, "Resumo")
+                Text("${it.users} usuário(s) • ${it.favorites} favorito(s) • ${it.comments} comentário(s)", color = Color(0xFF7FD3FF), fontSize = 14.sp)
+            }
             val pairs = listOf(
-                "Usuários" to it.users, "Comentários" to it.comments,
-                "Curtidas" to it.likes, "Favoritos" to it.favorites,
-                "Denunciados" to it.reports, "Banidos" to it.banned,
+                Triple("Usuários", it.users, Icons.Filled.Person), Triple("Comentários", it.comments, Icons.Filled.ChatBubble),
+                Triple("Curtidas", it.likes, Icons.Filled.Star), Triple("Favoritos", it.favorites, Icons.Filled.Star),
+                Triple("Denunciados", it.reports, Icons.Filled.Flag), Triple("Banidos", it.banned, Icons.Filled.Block),
             )
             pairs.chunked(2).forEach { row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    row.forEach { (k, v) ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    row.forEachIndexed { idx, (k, v, ic) ->
+                        val c = if (idx == 0) Color(0xFF7FD3FF) else Color(0xFFFF6B77)
                         Column(
-                            Modifier.weight(1f).adminCard().padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            Modifier.weight(1f).height(150.dp).adminCard().padding(12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            Text("$v", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
-                            Text(k, color = Dim, fontSize = 12.sp)
+                            Box(Modifier.align(Alignment.Start).size(36.dp).clip(androidx.compose.foundation.shape.CircleShape).border(1.dp, c.copy(alpha = 0.5f), androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+                                Icon(ic, null, tint = c, modifier = Modifier.size(20.dp))
+                            }
+                            Text("$v", color = c, fontSize = 44.sp, fontWeight = FontWeight.ExtraBold)
+                            Text(k, color = c, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -884,12 +926,12 @@ private fun AdminsTab() {
     }
     LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth().adminCard().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                CardTitle(Icons.Filled.Person, "Dar cargo de Admin")
                 Text("Dar cargo de Admin. A pessoa precisa já ter conta no app. Ela ganha a tag \"Admin\" nos comentários e acesso a este painel (menos a aba Admins).", color = Dim, fontSize = 12.sp)
-                OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text("E-mail da pessoa") },
-                    singleLine = true, modifier = Modifier.fillMaxWidth())
-                Action("Dar cargo de Admin", Blue) {
-                    if (email.isBlank()) return@Action
+                IconField(Icons.Filled.Person, "E-mail da pessoa", email) { email = it }
+                GradBtn("DAR CARGO DE ADMIN") {
+                    if (email.isBlank()) return@GradBtn
                     scope.launch {
                         runCatching {
                             SupabaseProvider.client.postgrest.rpc("owner_set_admin", buildJsonObject {

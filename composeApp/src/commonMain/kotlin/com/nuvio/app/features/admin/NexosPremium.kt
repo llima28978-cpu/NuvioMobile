@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.nuvio.app.core.auth.AuthRepository
+import com.nuvio.app.features.settings.AppBrandWordmark
 import com.nuvio.app.core.auth.AuthState
 import com.nuvio.app.core.network.SupabaseProvider
 import com.nuvio.app.features.profiles.MAX_PROFILES
@@ -336,8 +337,7 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
 
                 if (step == 0) {
                     Spacer(Modifier.height(10.dp))
-                    Text("NEXOS", color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.Black, letterSpacing = 4.sp)
-                    Text("STREM", color = NeonRed, fontSize = 44.sp, fontWeight = FontWeight.Black, letterSpacing = 8.sp)
+                    AppBrandWordmark(modifier = Modifier.fillMaxWidth().height(90.dp))
                     Icon(Icons.Filled.WorkspacePremium, null, tint = Gold, modifier = Modifier.size(84.dp))
                     Text("Seja Premium!", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
                     Text(
@@ -436,6 +436,20 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
                                 Text("Pagamento único, sem renovação automática", color = Muted, fontSize = 12.sp)
                             }
                         }
+                        Row(
+                            Modifier.fillMaxWidth().neonCard(false).padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Text(
+                                "pix", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black,
+                                modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xFF32BCAD)).padding(horizontal = 12.dp, vertical = 6.dp),
+                            )
+                            Column(Modifier.weight(1f)) {
+                                Text("Pagamento por Pix", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                                Text("Instantâneo • sem taxa para você", color = Muted, fontSize = 12.sp)
+                            }
+                            Icon(Icons.Filled.Check, null, tint = Color(0xFF7CE39B), modifier = Modifier.size(22.dp))
+                        }
                         Column(
                             Modifier.fillMaxWidth().neonCard(false).padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -509,6 +523,7 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
                     Spacer(Modifier.height(10.dp))
                     NeonButton("Voltar ao app", onClick = onDismiss)
                 }
+                AppBrandWordmark(modifier = Modifier.fillMaxWidth().height(56.dp))
             }
         }
     }
