@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,21 +49,16 @@ internal object NexosRemote {
             filter { eq("key", key) }
         }.decodeList<ConfigRow>().firstOrNull()?.value
 
-    /** Instala os addons recomendados pelo admin que este aparelho ainda não recebeu (uma vez cada). */
+    /** Garante que a conta/perfil atual tem os addons padrão do admin (instala os que faltam). */
     suspend fun applyDefaultAddons() {
         val raw = runCatching { config("default_addons") }.getOrNull() ?: return
         val urls = raw.lines().map { it.trim() }.filter { it.startsWith("http") }
         if (urls.isEmpty()) return
-        val offered = NexosPrefs.get("offered_default_addons").orEmpty().split("\n").toMutableSet()
+        fun norm(u: String) = u.trim().lowercase().removeSuffix("/").removeSuffix("/manifest.json")
         for (url in urls) {
-            if (url in offered) continue
-            val result = runCatching { AddonRepository.addAddon(url) }.getOrNull()
-            val alreadyThere = AddonRepository.uiState.value.addons.any { it.manifestUrl.contains(url.removeSuffix("/manifest.json")) }
-            // Só marca como entregue se instalou (ou já estava instalado); se falhou, tenta de novo na próxima abertura.
-            if (result is com.nuvio.app.features.addons.AddAddonResult.Success || alreadyThere) {
-                offered += url
-                NexosPrefs.put("offered_default_addons", offered.joinToString("\n"))
-            }
+            val installed = AddonRepository.uiState.value.addons.any { norm(it.manifestUrl) == norm(url) }
+            if (installed) continue
+            runCatching { AddonRepository.addAddon(url) }
         }
     }
 }
@@ -77,8 +73,13 @@ fun NexosAnnouncementBanner(modifier: Modifier = Modifier) {
         val a = runCatching { NexosRemote.latestAnnouncement() }.getOrNull() ?: return@LaunchedEffect
         if (NexosPrefs.get("dismissed_announcement") != a.id) ann = a
     }
-    LaunchedEffect(Unit) {
+    val activeProfileKey = com.nuvio.app.features.profiles.ProfileRepository.state
+        .collectAsState().value.activeProfile?.profileIndex
+    LaunchedEffect(activeProfileKey) {
         delay(9000)
+        runCatching { NexosRemote.applyDefaultAddons() }
+        // Segunda passada: caso a lista de addons da conta tenha chegado do servidor depois.
+        delay(20000)
         runCatching { NexosRemote.applyDefaultAddons() }
     }
     val a = ann
