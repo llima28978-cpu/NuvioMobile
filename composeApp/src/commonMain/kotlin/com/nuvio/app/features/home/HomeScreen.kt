@@ -1305,7 +1305,10 @@ fun HomeScreen(
                                         entries = section.items.take(HOME_CATALOG_PREVIEW_LIMIT),
                                         modifier = Modifier.padding(bottom = 12.dp),
                                         sectionPadding = homeSectionPadding,
-                                        onViewAllClick = if (section.canOpenCatalog(HOME_CATALOG_PREVIEW_LIMIT) && !section.items.any { it.type.equals("tv", ignoreCase = true) }) {
+                                        onViewAllClick = if (section.items.any { it.type.equals("tv", ignoreCase = true) }) {
+                                            // Canais ao vivo: a setinha abre a lista completa (com busca).
+                                            com.nuvio.app.features.admin.NexosLive.open
+                                        } else if (section.canOpenCatalog(HOME_CATALOG_PREVIEW_LIMIT)) {
                                             onCatalogClick?.let { { it(section) } }
                                         } else {
                                             null
@@ -1317,60 +1320,6 @@ fun HomeScreen(
                                     )
                                 }
                             }
-                        }
-                    }
-                    if (!nexosKidsMode) item(key = "nexos_live_entry", contentType = "live") {
-                        val liveShape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)
-                        androidx.compose.foundation.layout.Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 14.dp)
-                                .clip(liveShape)
-                                .background(
-                                    androidx.compose.ui.graphics.Brush.horizontalGradient(
-                                        listOf(
-                                            androidx.compose.ui.graphics.Color(0xFFE5213B),
-                                            androidx.compose.ui.graphics.Color(0xFF7A3FD0),
-                                            androidx.compose.ui.graphics.Color(0xFF2F6BFF),
-                                        ),
-                                    ),
-                                )
-                                .clickable { com.nuvio.app.features.admin.NexosLive.open?.invoke() }
-                                .padding(horizontal = 20.dp, vertical = 18.dp),
-                            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            androidx.compose.foundation.layout.Box(
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .clip(androidx.compose.foundation.shape.CircleShape)
-                                    .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.22f)),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                androidx.compose.material3.Icon(
-                                    imageVector = Icons.Filled.LiveTv,
-                                    contentDescription = null,
-                                    tint = androidx.compose.ui.graphics.Color.White,
-                                )
-                            }
-                            androidx.compose.foundation.layout.Column(modifier = Modifier.weight(1f)) {
-                                androidx.compose.material3.Text(
-                                    text = "AO VIVO",
-                                    color = androidx.compose.ui.graphics.Color.White,
-                                    fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
-                                    fontSize = 18.sp,
-                                )
-                                androidx.compose.material3.Text(
-                                    text = "Canais de TV 24 horas",
-                                    color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f),
-                                    fontSize = 13.sp,
-                                )
-                            }
-                            androidx.compose.material3.Icon(
-                                imageVector = Icons.Filled.PlayArrow,
-                                contentDescription = null,
-                                tint = androidx.compose.ui.graphics.Color.White,
-                            )
                         }
                     }
                 }
