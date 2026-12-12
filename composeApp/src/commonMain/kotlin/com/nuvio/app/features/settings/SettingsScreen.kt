@@ -666,16 +666,6 @@ private fun MobileSettingsScreen(
                                 )
                             }
                             androidx.compose.foundation.layout.Column {
-                                SettingsGroup(isTablet = false) {
-                                    SettingsNavigationRow(
-                                        title = if (com.nuvio.app.features.admin.NexosPremium.isPremium) "NEXOS PREMIUM (ativo)" else "SEJA PREMIUM",
-                                        description = "Mais perfis, Cast, filtros e recomendações",
-                                        icon = Icons.Filled.AdminPanelSettings,
-                                        isTablet = false,
-                                        accentOverride = androidx.compose.ui.graphics.Color(0xFFFFB020),
-                                        onClick = { com.nuvio.app.features.admin.NexosPremium.showUpgrade = true },
-                                    )
-                                }
                                 if (adminRole != "user") {
                                     SettingsGroup(isTablet = false) {
                                         SettingsNavigationRow(

@@ -642,7 +642,7 @@ private fun PremiumTab() {
         scope.launch {
             runCatching {
                 for ((k, v) in listOf("premium_price" to price, "premium_pix" to pix, "premium_contact" to contact, "premium_amount" to amount, "premium_amount_90" to amount90, "premium_amount_365" to amount365, "premium_name" to recvName, "premium_city" to recvCity, "premium_bank" to bank)) {
-                    SupabaseProvider.client.postgrest.from("app_config").upsert(buildJsonObject { put("key", k); put("value", v.trim()) })
+                    SupabaseProvider.client.postgrest.rpc("admin_set_config", buildJsonObject { put("p_key", k); put("p_value", v.trim()) })
                 }
             }.onSuccess { failed = false; info = "Dados salvos." }.onFailure { failed = true; info = "Falha ao salvar." }
         }
