@@ -212,6 +212,7 @@ internal fun MainTabsDestination(
                             .padding(top = 8.dp, end = 14.dp),
                         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
                     ) {
+                        com.nuvio.app.features.admin.NexosPremiumButton()
                         com.nuvio.app.features.nexosnotify.NexosNotificationsBell()
                     }
                 }

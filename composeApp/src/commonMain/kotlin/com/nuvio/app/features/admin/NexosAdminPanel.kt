@@ -451,7 +451,7 @@ private fun AddonsTab() {
 private data class PremiumEntry(val email: String, @SerialName("expires_at") val expiresAt: String)
 
 @Serializable
-private data class PremiumRequest(val email: String, val code: String, @SerialName("created_at") val createdAt: String)
+private data class PremiumRequest(val email: String, val code: String, val days: Int = 30, @SerialName("created_at") val createdAt: String)
 
 @Composable
 private fun PremiumTab() {
@@ -460,6 +460,8 @@ private fun PremiumTab() {
     var pix by remember { mutableStateOf("") }
     var contact by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf("") }
+    var amount90 by remember { mutableStateOf("") }
+    var amount365 by remember { mutableStateOf("") }
     var recvName by remember { mutableStateOf("") }
     var recvCity by remember { mutableStateOf("") }
     var requests by remember { mutableStateOf<List<PremiumRequest>>(emptyList()) }
@@ -473,6 +475,8 @@ private fun PremiumTab() {
         pix = runCatching { NexosRemote.config("premium_pix") }.getOrNull().orEmpty()
         contact = runCatching { NexosRemote.config("premium_contact") }.getOrNull().orEmpty()
         amount = runCatching { NexosRemote.config("premium_amount") }.getOrNull().orEmpty()
+        amount90 = runCatching { NexosRemote.config("premium_amount_90") }.getOrNull().orEmpty()
+        amount365 = runCatching { NexosRemote.config("premium_amount_365") }.getOrNull().orEmpty()
         recvName = runCatching { NexosRemote.config("premium_name") }.getOrNull().orEmpty()
         recvCity = runCatching { NexosRemote.config("premium_city") }.getOrNull().orEmpty()
     }
@@ -483,7 +487,7 @@ private fun PremiumTab() {
     fun saveConfig() {
         scope.launch {
             runCatching {
-                for ((k, v) in listOf("premium_price" to price, "premium_pix" to pix, "premium_contact" to contact, "premium_amount" to amount, "premium_name" to recvName, "premium_city" to recvCity)) {
+                for ((k, v) in listOf("premium_price" to price, "premium_pix" to pix, "premium_contact" to contact, "premium_amount" to amount, "premium_amount_90" to amount90, "premium_amount_365" to amount365, "premium_name" to recvName, "premium_city" to recvCity)) {
                     SupabaseProvider.client.postgrest.from("app_config").upsert(buildJsonObject { put("key", k); put("value", v.trim()) })
                 }
             }.onSuccess { failed = false; info = "Dados salvos." }.onFailure { failed = true; info = "Falha ao salvar." }
@@ -507,8 +511,9 @@ private fun PremiumTab() {
         item {
             Column(Modifier.fillMaxWidth().adminCard().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Dados que aparecem no app", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                OutlinedTextField(value = price, onValueChange = { price = it }, label = { Text("Preço (ex: R$ 9,90 por mês)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = amount, onValueChange = { amount = it }, label = { Text("Valor do QR em reais (ex: 9,90)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = amount, onValueChange = { amount = it }, label = { Text("Plano mensal em reais (ex: 9,90)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = amount90, onValueChange = { amount90 = it }, label = { Text("Plano trimestral em reais (ex: 24,90)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = amount365, onValueChange = { amount365 = it }, label = { Text("Plano anual em reais (ex: 89,90)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = pix, onValueChange = { pix = it }, label = { Text("Sua chave Pix (aleatória, e-mail, CPF...)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = recvName, onValueChange = { recvName = it }, label = { Text("Nome que aparece no Pix") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = recvCity, onValueChange = { recvCity = it }, label = { Text("Sua cidade") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -533,9 +538,9 @@ private fun PremiumTab() {
         items(requests) { r ->
             Column(Modifier.fillMaxWidth().adminCard().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(r.email, color = Color.White, fontSize = 13.sp, maxLines = 1)
-                Text("código ${r.code}  •  ${r.createdAt.take(10)}", color = Dim, fontSize = 12.sp)
+                Text("código ${r.code}  •  plano de ${r.days} dias  •  ${r.createdAt.take(10)}", color = Dim, fontSize = 12.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                    Action("Ativar +30 dias", Blue) { email = r.email; grant(30) }
+                    Action("Ativar +${r.days} dias", Blue) { email = r.email; grant(r.days) }
                 }
             }
         }
