@@ -46,6 +46,16 @@ actual fun LockPlayerToLandscape() {
 }
 
 @Composable
+actual fun LockScreenPortrait() {
+    val activity = LocalContext.current.findActivity() ?: return
+    DisposableEffect(activity) {
+        val previousOrientation = activity.requestedOrientation
+        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+        onDispose { activity.requestedOrientation = previousOrientation }
+    }
+}
+
+@Composable
 actual fun FullscreenPlayerDialog(onDismiss: () -> Unit, content: @Composable () -> Unit) {
     Dialog(
         onDismissRequest = onDismiss,

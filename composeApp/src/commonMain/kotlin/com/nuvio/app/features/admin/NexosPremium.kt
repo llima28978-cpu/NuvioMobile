@@ -269,6 +269,7 @@ fun NexosPremiumButton(modifier: Modifier = Modifier) {
 
 @Composable
 private fun NexosPremiumDialog(onDismiss: () -> Unit) {
+    com.nuvio.app.features.player.LockScreenPortrait()
     var amount30 by remember { mutableStateOf("") }
     var amount90 by remember { mutableStateOf("") }
     var amount365 by remember { mutableStateOf("") }

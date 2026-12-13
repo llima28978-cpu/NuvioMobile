@@ -20,6 +20,10 @@ data class PlayerAudioLevel(
 @Composable
 expect fun LockPlayerToLandscape()
 
+/** Deixa a tela em pé (retrato) enquanto estiver na composição; depois restaura. */
+@Composable
+expect fun LockScreenPortrait()
+
 @Composable
 expect fun FullscreenPlayerDialog(
     onDismiss: () -> Unit,
