@@ -2,6 +2,11 @@ package com.nuvio.app.features.admin
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
+import androidx.compose.material.icons.filled.Cast
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.filled.Tv
+import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -110,6 +115,16 @@ object NexosPremium {
     val maxProfiles: Int get() = if (premiumState.value) MAX_PROFILES else FREE_PROFILES
 
     /** Roda [block] se for Premium; senão abre a tela de assinatura. */
+    private val castMiniState = mutableStateOf(false)
+    var showCastMini: Boolean
+        get() = castMiniState.value
+        set(value) { castMiniState.value = value }
+
+    /** Transmissão para TV: Premium segue; os outros veem um aviso pequeno. */
+    fun gateCast(block: () -> Unit) {
+        if (premiumState.value) block() else castMiniState.value = true
+    }
+
     fun gate(block: () -> Unit) {
         if (premiumState.value) block() else upgradeState.value = true
     }
@@ -188,6 +203,12 @@ fun NexosPremiumHost() {
             NexosPremium.syncNotifications()
             delay(60_000)
         }
+    }
+    if (NexosPremium.showCastMini) {
+        NexosCastMiniDialog(
+            onClose = { NexosPremium.showCastMini = false },
+            onUpgrade = { NexosPremium.showCastMini = false; NexosPremium.showUpgrade = true },
+        )
     }
     if (NexosPremium.showUpgrade) {
         NexosPremiumDialog(onDismiss = { NexosPremium.showUpgrade = false })
@@ -575,6 +596,46 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
                     Spacer(Modifier.height(10.dp))
                     NeonButton("Voltar ao app", onClick = onDismiss)
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NexosCastMiniDialog(onClose: () -> Unit, onUpgrade: () -> Unit) {
+    val shape = RoundedCornerShape(26.dp)
+    Dialog(onDismissRequest = onClose) {
+        Column(
+            Modifier.fillMaxWidth().clip(shape).background(Color(0xFF070A18))
+                .border(1.5.dp, Brush.linearGradient(listOf(Color(0xFF2D6BFF), Color(0xFFFF1F3D))), shape)
+                .padding(18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(Icons.Filled.Cast, null, tint = Color(0xFF2D9CFF), modifier = Modifier.size(34.dp))
+                Text("Transmissão para TV", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Icon(Icons.Filled.Close, "Fechar", tint = Color.White, modifier = Modifier.size(28.dp).clickable { onClose() })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Icon(Icons.Filled.PhoneAndroid, null, tint = Color(0xFF2D6BFF), modifier = Modifier.size(64.dp))
+                Icon(Icons.Filled.Wifi, null, tint = Color(0xFF2D6BFF), modifier = Modifier.size(30.dp))
+                Icon(Icons.Filled.Tv, null, tint = Color(0xFFFF4D5E), modifier = Modifier.size(78.dp))
+            }
+            Text(
+                "A transmissão para a TV é um recurso Premium.",
+                color = Color.White, fontSize = 16.sp, textAlign = TextAlign.Center,
+            )
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp))
+                    .background(Brush.horizontalGradient(listOf(Color(0xFF1B3FA8), Color(0xFFFF1F3D))))
+                    .border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(30.dp))
+                    .clickable { onUpgrade() }.padding(vertical = 14.dp),
+                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Image(painterResource(Res.drawable.nexos_crown), null, Modifier.size(width = 32.dp, height = 26.dp), contentScale = ContentScale.Fit)
+                Spacer(Modifier.width(10.dp))
+                Text("Seja Premium", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
