@@ -2,14 +2,6 @@ package com.nuvio.app.features.admin
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
-import io.github.jan.supabase.functions.functions
-import io.ktor.client.statement.bodyAsText
-import io.ktor.http.Headers
-import io.ktor.http.HttpHeaders
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.contentOrNull
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -270,7 +262,6 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
     var codeFailed by remember { mutableStateOf(false) }
     var copied by remember { mutableStateOf(false) }
     var copiedKey by remember { mutableStateOf(false) }
-    var autoPayload by remember { mutableStateOf<String?>(null) }
     var methods by remember { mutableStateOf<List<Triple<String, String, String>>>(emptyList()) }
     var method by remember { mutableStateOf(-1) }
     val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
@@ -319,44 +310,16 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
     // Ao ir para o pagamento, cria (ou reaproveita) o pedido desse plano.
     LaunchedEffect(step, selected) {
         if (step == 2) {
-            code = null; codeFailed = false; copied = false; autoPayload = null
-            // 1) tenta o Pix automático (cobrança única, confirmação sozinha)
-            val auto = runCatching {
-                val resp = SupabaseProvider.client.functions.invoke(
-                    function = "pix-create",
-                    body = buildJsonObject { put("days", selected) },
-                    headers = Headers.build { append(HttpHeaders.ContentType, "application/json") },
-                )
-                val o = Json.parseToJsonElement(resp.bodyAsText()).jsonObject
-                val qrText = o["qr_code"]?.jsonPrimitive?.contentOrNull.orEmpty()
-                val c0 = o["code"]?.jsonPrimitive?.contentOrNull.orEmpty()
-                if (qrText.isBlank() || c0.isBlank()) error("sem qr")
-                qrText to c0
-            }.getOrNull()
-            if (auto != null) {
-                autoPayload = auto.first; code = auto.second
-                return@LaunchedEffect
-            }
-            // 2) reserva: Pix manual com a sua chave
+            code = null; codeFailed = false; copied = false
             val r = runCatching {
                 SupabaseProvider.client.postgrest.rpc("request_premium", buildJsonObject { put("p_days", selected) }).decodeAs<String>()
             }
             code = r.getOrNull(); codeFailed = r.isFailure
         }
     }
-    LaunchedEffect(step, autoPayload) {
-        while (step == 2 && autoPayload != null) {
-            delay(5_000)
-            loadPayments()
-            val st = payments.firstOrNull()?.status
-            if (st == "approved") { NexosPremium.refresh(true); step = 3 }
-            else if (st == "rejected") step = 3
-        }
-    }
-    val payload = remember(pix, plan, recvName, recvCity, code, autoPayload) {
+    val payload = remember(pix, plan, recvName, recvCity, code) {
         val c = code
-        if (autoPayload != null) autoPayload
-        else if (pix.isBlank() || plan == null || c == null) null
+        if (pix.isBlank() || plan == null || c == null) null
         else runCatching { NexosPix.payload(pix, recvName, recvCity, plan.amount, c) }.getOrNull()
     }
     val qr = remember(payload) { payload?.let { runCatching { NexosQr.encode(it) }.getOrNull() } }
@@ -488,7 +451,7 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
                     }
                     if (plan != null) NeonButton("Continuar para Pagamento") { step = 2 }
                 } else if (step == 2) {
-                    if (plan == null || (pix.isBlank() && methods.isEmpty() && autoPayload == null)) {
+                    if (plan == null || (pix.isBlank() && methods.isEmpty())) {
                         Text("Pagamento em breve.", color = Muted, fontSize = 15.sp)
                     } else {
                         Row(
@@ -503,8 +466,8 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
                             }
                         }
                         Text("Escolha o método de pagamento:", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth())
-                        val sel = if (pix.isBlank() && autoPayload == null && method == -1) 0 else method
-                        if (pix.isNotBlank() || autoPayload != null) {
+                        val sel = if (pix.isBlank() && method == -1) 0 else method
+                        if (pix.isNotBlank()) {
                         Row(
                             Modifier.fillMaxWidth().neonCard(sel == -1).clickable { method = -1 }.padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -534,12 +497,7 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
                                 }
                             }
                         }
-                        if (sel == -1 && autoPayload != null) {
-                            Text("Valor exato: ${money(plan.amount)}", color = Gold, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                            Text("Pague pelo QR Code ou copie o código abaixo. Assim que o pagamento cair, o Premium é liberado automaticamente. A cobrança vale por 30 minutos.", color = Color(0xFFB8C2E8), fontSize = 12.sp, textAlign = TextAlign.Center)
-                        }
-                        if (sel == -1 && (pix.isNotBlank() || autoPayload != null)) {
-                        if (autoPayload == null) {
+                        if (sel == -1 && pix.isNotBlank()) {
                         Column(
                             Modifier.fillMaxWidth().neonCard(false).padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -556,7 +514,6 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
                         }
                         NeonButton(if (copiedKey) "✓ Chave copiada" else "Copiar chave Pix") {
                             clipboard.setText(AnnotatedString(pix)); copiedKey = true
-                        }
                         }
                         if (qr != null) {
                             Text("Ou pague por QR Code", color = Muted, fontSize = 12.sp)
@@ -585,7 +542,7 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
                             }
                         }
                         val c = code
-                        if (c != null && autoPayload == null) {
+                        if (c != null) {
                             if (claimError != null) Text(claimError!!, color = Color(0xFFFF6B6B), fontSize = 13.sp, textAlign = TextAlign.Center)
                             NeonButton(if (claimBusy) "Enviando..." else "Já fiz o pagamento") {
                                 if (claimBusy) return@NeonButton
