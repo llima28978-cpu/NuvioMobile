@@ -1,6 +1,15 @@
 package com.nuvio.app.features.admin
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.ui.layout.ContentScale
+import org.jetbrains.compose.resources.painterResource
+import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.nexos_crown
+import nuvio.composeapp.generated.resources.nexos_pix
+import nuvio.composeapp.generated.resources.nexos_premium_banner
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
@@ -18,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -204,11 +214,18 @@ private fun Modifier.neonCard(selected: Boolean): Modifier = this
     )
 
 @Composable
-private fun NeonButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Text(
-        label, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
-        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(NeonBrush).clickable(onClick = onClick).padding(vertical = 16.dp),
-    )
+private fun NeonButton(label: String, modifier: Modifier = Modifier, crown: Boolean = false, onClick: () -> Unit) {
+    Row(
+        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(NeonBrush)
+            .border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(30.dp)).clickable(onClick = onClick).padding(vertical = 15.dp),
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (crown) {
+            Image(painterResource(Res.drawable.nexos_crown), null, Modifier.size(28.dp))
+            Spacer(Modifier.width(10.dp))
+        }
+        Text(label, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+    }
 }
 
 /** Botão de coroa para a tela inicial. */
@@ -337,8 +354,12 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
 
                 if (step == 0) {
                     Spacer(Modifier.height(10.dp))
-                    AppBrandWordmark(modifier = Modifier.fillMaxWidth().height(90.dp))
-                    Icon(Icons.Filled.WorkspacePremium, null, tint = Gold, modifier = Modifier.size(84.dp))
+                    Image(
+                        painterResource(Res.drawable.nexos_premium_banner), null,
+                        modifier = Modifier.fillMaxWidth().aspectRatio(720f / 343f).clip(RoundedCornerShape(24.dp)),
+                        contentScale = ContentScale.Fit,
+                    )
+                    Image(painterResource(Res.drawable.nexos_crown), null, Modifier.size(width = 96.dp, height = 78.dp), contentScale = ContentScale.Fit)
                     Text("Seja Premium!", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
                     Text(
                         "Desbloqueie o máximo do NEXOS STREM e tenha uma experiência ainda melhor!",
@@ -376,16 +397,16 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
                         }
                     }
                     Spacer(Modifier.height(4.dp))
-                    NeonButton(if (NexosPremium.isPremium) "Renovar Premium" else "Ver Planos") { step = 1 }
+                    NeonButton(if (NexosPremium.isPremium) "Renovar Premium" else "Ver Planos", crown = true) { step = 1 }
                     if (NexosPremium.isPremium) {
-                        Text("Já sou Premium", color = Muted, fontSize = 14.sp, modifier = Modifier.clickable(onClick = onDismiss).padding(8.dp))
+                        Text("Já sou Premium  ›", color = Muted, fontSize = 14.sp, modifier = Modifier.clickable(onClick = onDismiss).padding(8.dp))
                     }
                 } else if (step == 1) {
                     Row(
                         Modifier.fillMaxWidth().neonCard(true).padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
-                        Icon(Icons.Filled.WorkspacePremium, null, tint = Gold, modifier = Modifier.size(44.dp))
+                        Image(painterResource(Res.drawable.nexos_crown), null, Modifier.size(width = 58.dp, height = 47.dp), contentScale = ContentScale.Fit)
                         Text("Assine agora e aproveite todos os benefícios!", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                     }
                     if (plans.isEmpty()) {
@@ -397,7 +418,8 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
                             Modifier.fillMaxWidth().neonCard(isSel).clickable { selected = p.days }.padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
-                            Icon(Icons.Filled.WorkspacePremium, null, tint = if (isSel) Gold else Muted, modifier = Modifier.size(30.dp))
+                            if (p.days == 365) Image(painterResource(Res.drawable.nexos_crown), null, Modifier.size(width = 40.dp, height = 32.dp), contentScale = ContentScale.Fit)
+                            else Icon(Icons.Filled.CalendarMonth, null, tint = NeonBlue, modifier = Modifier.size(34.dp))
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text(p.name, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
@@ -429,26 +451,26 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
                             Modifier.fillMaxWidth().neonCard(true).padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
-                            Icon(Icons.Filled.WorkspacePremium, null, tint = Gold, modifier = Modifier.size(44.dp))
+                            Image(painterResource(Res.drawable.nexos_crown), null, Modifier.size(width = 72.dp, height = 58.dp), contentScale = ContentScale.Fit)
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(plan.name, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                                 Text(money(plan.amount), color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
                                 Text("Pagamento único, sem renovação automática", color = Muted, fontSize = 12.sp)
                             }
                         }
+                        Text("Escolha o método de pagamento:", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth())
                         Row(
-                            Modifier.fillMaxWidth().neonCard(false).padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            Modifier.fillMaxWidth().neonCard(true).padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
-                            Text(
-                                "pix", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black,
-                                modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xFF32BCAD)).padding(horizontal = 12.dp, vertical = 6.dp),
-                            )
+                            Image(painterResource(Res.drawable.nexos_pix), null, Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)))
                             Column(Modifier.weight(1f)) {
-                                Text("Pagamento por Pix", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                                Text("Instantâneo • sem taxa para você", color = Muted, fontSize = 12.sp)
+                                Text("Pix", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                Text("Pagamento instantâneo", color = Muted, fontSize = 13.sp)
                             }
-                            Icon(Icons.Filled.Check, null, tint = Color(0xFF7CE39B), modifier = Modifier.size(22.dp))
+                            Box(Modifier.size(26.dp).clip(CircleShape).border(2.dp, NeonRed, CircleShape), contentAlignment = Alignment.Center) {
+                                Box(Modifier.size(13.dp).clip(CircleShape).background(NeonRed))
+                            }
                         }
                         Column(
                             Modifier.fillMaxWidth().neonCard(false).padding(16.dp),
