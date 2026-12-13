@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.ui.layout.ContentScale
 import org.jetbrains.compose.resources.painterResource
 import nuvio.composeapp.generated.resources.Res
@@ -260,6 +261,9 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
     var codeFailed by remember { mutableStateOf(false) }
     var copied by remember { mutableStateOf(false) }
     var copiedKey by remember { mutableStateOf(false) }
+    var methods by remember { mutableStateOf<List<Triple<String, String, String>>>(emptyList()) }
+    var method by remember { mutableStateOf(-1) }
+    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
     var bank by remember { mutableStateOf("") }
     var payments by remember { mutableStateOf<List<MyPayment>>(emptyList()) }
     var claimBusy by remember { mutableStateOf(false) }
@@ -288,6 +292,8 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
         amount365 = NexosPix.amount(c("premium_amount_365")).orEmpty()
         pix = c("premium_pix"); contact = c("premium_contact")
         recvName = c("premium_name"); recvCity = c("premium_city"); bank = c("premium_bank")
+        methods = c("premium_methods").lines().map { it.split("|") }.filter { it[0].isNotBlank() }
+            .map { Triple(it[0].trim(), it.getOrElse(1) { "" }.trim(), it.getOrElse(2) { "" }.trim()) }
         loaded = true
     }
     val plans = remember(amount30, amount90, amount365) {
@@ -444,7 +450,7 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
                     }
                     if (plan != null) NeonButton("Continuar para Pagamento") { step = 2 }
                 } else if (step == 2) {
-                    if (plan == null || pix.isBlank()) {
+                    if (plan == null || (pix.isBlank() && methods.isEmpty())) {
                         Text("Pagamento em breve.", color = Muted, fontSize = 15.sp)
                     } else {
                         Row(
@@ -459,8 +465,10 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
                             }
                         }
                         Text("Escolha o método de pagamento:", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth())
+                        val sel = if (pix.isBlank() && method == -1) 0 else method
+                        if (pix.isNotBlank()) {
                         Row(
-                            Modifier.fillMaxWidth().neonCard(true).padding(14.dp),
+                            Modifier.fillMaxWidth().neonCard(sel == -1).clickable { method = -1 }.padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
                             Image(painterResource(Res.drawable.nexos_pix), null, Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)))
@@ -468,10 +476,27 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
                                 Text("Pix", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                                 Text("Pagamento instantâneo", color = Muted, fontSize = 13.sp)
                             }
-                            Box(Modifier.size(26.dp).clip(CircleShape).border(2.dp, NeonRed, CircleShape), contentAlignment = Alignment.Center) {
-                                Box(Modifier.size(13.dp).clip(CircleShape).background(NeonRed))
+                            Box(Modifier.size(26.dp).clip(CircleShape).border(2.dp, if (sel == -1) NeonRed else Muted, CircleShape), contentAlignment = Alignment.Center) {
+                                if (sel == -1) Box(Modifier.size(13.dp).clip(CircleShape).background(NeonRed))
                             }
                         }
+                        }
+                        methods.forEachIndexed { i, m ->
+                            Row(
+                                Modifier.fillMaxWidth().neonCard(sel == i).clickable { method = i }.padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            ) {
+                                Icon(Icons.Filled.CreditCard, null, tint = NeonBlue, modifier = Modifier.size(44.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(m.first, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                    if (m.second.isNotBlank()) Text(m.second, color = Muted, fontSize = 13.sp)
+                                }
+                                Box(Modifier.size(26.dp).clip(CircleShape).border(2.dp, if (sel == i) NeonRed else Muted, CircleShape), contentAlignment = Alignment.Center) {
+                                    if (sel == i) Box(Modifier.size(13.dp).clip(CircleShape).background(NeonRed))
+                                }
+                            }
+                        }
+                        if (sel == -1 && pix.isNotBlank()) {
                         Column(
                             Modifier.fillMaxWidth().neonCard(false).padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -504,6 +529,16 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
                                 modifier = Modifier.fillMaxWidth().neonCard(false)
                                     .clickable { clipboard.setText(AnnotatedString(payload)); copied = true }.padding(vertical = 14.dp),
                             )
+                        }
+                        }
+                        if (sel >= 0 && sel < methods.size) {
+                            val m = methods[sel]
+                            Text("Valor: ${money(plan.amount)}", color = Gold, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            if (m.third.isNotBlank()) {
+                                NeonButton("Pagar com ${m.first}") { runCatching { uriHandler.openUri(m.third) } }
+                            } else if (contact.isNotBlank()) {
+                                Text("Para pagar com ${m.first}, fale com o responsável: $contact", color = Muted, fontSize = 13.sp, textAlign = TextAlign.Center)
+                            }
                         }
                         val c = code
                         if (c != null) {

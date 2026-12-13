@@ -774,6 +774,10 @@ private fun PremiumTab() {
     var recvCity by remember { mutableStateOf("") }
     var bank by remember { mutableStateOf("") }
     var days by remember { mutableStateOf(30) }
+    var methodsList by remember { mutableStateOf<List<List<String>>>(emptyList()) }
+    var mName by remember { mutableStateOf("") }
+    var mDesc by remember { mutableStateOf("") }
+    var mUrl by remember { mutableStateOf("") }
     val clipboard = LocalClipboardManager.current
     var email by remember { mutableStateOf("") }
     var info by remember { mutableStateOf<String?>(null) }
@@ -790,6 +794,7 @@ private fun PremiumTab() {
         recvName = runCatching { NexosRemote.config("premium_name") }.getOrNull().orEmpty()
         recvCity = runCatching { NexosRemote.config("premium_city") }.getOrNull().orEmpty()
         bank = runCatching { NexosRemote.config("premium_bank") }.getOrNull().orEmpty()
+        methodsList = runCatching { NexosRemote.config("premium_methods") }.getOrNull().orEmpty().lines().map { it.split("|") }.filter { it[0].isNotBlank() }
     }
     LaunchedEffect(reload) {
         runCatching { SupabaseProvider.client.postgrest.rpc("admin_list_premium").decodeList<PremiumEntry>() }.onSuccess { list = it }
@@ -801,6 +806,16 @@ private fun PremiumTab() {
                     SupabaseProvider.client.postgrest.rpc("admin_set_config", buildJsonObject { put("p_key", k); put("p_value", v.trim()) })
                 }
             }.onSuccess { failed = false; info = "Dados salvos." }.onFailure { failed = true; info = "Falha ao salvar." }
+        }
+    }
+    fun saveMethods(newList: List<List<String>>) {
+        scope.launch {
+            runCatching {
+                SupabaseProvider.client.postgrest.rpc("admin_set_config", buildJsonObject {
+                    put("p_key", "premium_methods"); put("p_value", newList.joinToString("\n") { it.joinToString("|") })
+                })
+            }.onSuccess { methodsList = newList; failed = false; info = "Formas de pagamento salvas." }
+                .onFailure { failed = true; info = "Falha ao salvar." }
         }
     }
     fun grant(days: Int) {
@@ -840,6 +855,33 @@ private fun PremiumTab() {
                     failed = false; info = "Dados copiados."
                 }
                 Msg(info, failed)
+            }
+        }
+        item {
+            Column(Modifier.fillMaxWidth().adminCard().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                CardTitle(Icons.Filled.AccountBalanceWallet, "Outras formas de pagamento")
+                Text(
+                    "O Pix já aparece sempre. Aqui você adiciona Cartão, PayPal etc. Cole o link de pagamento que o próprio serviço te der (ex: link do PayPal ou do Mercado Pago). O Premium continua sendo liberado só quando você aprovar em Pagamentos Pix.",
+                    color = Dim, fontSize = 12.sp,
+                )
+                methodsList.forEachIndexed { i, m ->
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF0E1224)).padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(Modifier.weight(1f)) {
+                            Text(m[0], color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            Text(m.getOrElse(1) { "" } + "  " + m.getOrElse(2) { "" }, color = Dim, fontSize = 11.sp, maxLines = 2)
+                        }
+                        Action("Remover", Red) { saveMethods(methodsList.filterIndexed { j, _ -> j != i }) }
+                    }
+                }
+                IconField(Icons.Filled.Person, "Nome (ex: Cartão de Crédito, PayPal)", mName) { mName = it }
+                IconField(Icons.Filled.Star, "Descrição (ex: Visa, Mastercard, Elo)", mDesc) { mDesc = it }
+                IconField(Icons.Filled.VpnKey, "Link de pagamento (https://...)", mUrl) { mUrl = it }
+                GradBtn("ADICIONAR FORMA DE PAGAMENTO") {
+                    if (mName.isBlank()) { failed = true; info = "Digite o nome."; return@GradBtn }
+                    val clean = { t: String -> t.replace("|", " ").replace("\n", " ").trim() }
+                    saveMethods(methodsList + listOf(listOf(clean(mName), clean(mDesc), clean(mUrl))))
+                    mName = ""; mDesc = ""; mUrl = ""
+                }
             }
         }
         item {
