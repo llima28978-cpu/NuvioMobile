@@ -2,6 +2,7 @@ package com.nuvio.app.features.admin
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CreditCard
@@ -362,7 +363,7 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
                     Spacer(Modifier.height(10.dp))
                     Image(
                         painterResource(Res.drawable.nexos_premium_banner), null,
-                        modifier = Modifier.fillMaxWidth().aspectRatio(720f / 331f),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 34.dp).aspectRatio(720f / 331f).graphicsLayer(scaleX = 1.3f, scaleY = 1.3f),
                         contentScale = ContentScale.Fit,
                     )
                     Image(painterResource(Res.drawable.nexos_crown), null, Modifier.size(width = 96.dp, height = 78.dp), contentScale = ContentScale.Fit)
@@ -542,12 +543,6 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
                         }
                         val c = code
                         if (c != null) {
-                            Text("Código do pedido: $c", color = Gold, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                            Text(
-                                "Só toque em \"Já fiz o pagamento\" depois de pagar. O Premium só é liberado quando o responsável conferir que o dinheiro caiu na conta" +
-                                    (if (contact.isNotBlank()) ". Dúvidas: $contact" else "") + ".",
-                                color = Color(0xFFB8C2E8), fontSize = 12.sp, textAlign = TextAlign.Center,
-                            )
                             if (claimError != null) Text(claimError!!, color = Color(0xFFFF6B6B), fontSize = 13.sp, textAlign = TextAlign.Center)
                             NeonButton(if (claimBusy) "Enviando..." else "Já fiz o pagamento") {
                                 if (claimBusy) return@NeonButton
