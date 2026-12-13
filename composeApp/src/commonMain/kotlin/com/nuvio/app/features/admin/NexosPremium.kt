@@ -362,7 +362,7 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
                     Spacer(Modifier.height(10.dp))
                     Image(
                         painterResource(Res.drawable.nexos_premium_banner), null,
-                        modifier = Modifier.fillMaxWidth().aspectRatio(720f / 343f).clip(RoundedCornerShape(24.dp)),
+                        modifier = Modifier.fillMaxWidth().aspectRatio(720f / 331f),
                         contentScale = ContentScale.Fit,
                     )
                     Image(painterResource(Res.drawable.nexos_crown), null, Modifier.size(width = 96.dp, height = 78.dp), contentScale = ContentScale.Fit)
@@ -471,7 +471,7 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
                             Modifier.fillMaxWidth().neonCard(sel == -1).clickable { method = -1 }.padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
-                            Image(painterResource(Res.drawable.nexos_pix), null, Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)))
+                            Image(painterResource(Res.drawable.nexos_pix), null, Modifier.size(52.dp))
                             Column(Modifier.weight(1f)) {
                                 Text("Pix", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                                 Text("Pagamento instantâneo", color = Muted, fontSize = 13.sp)
@@ -580,7 +580,6 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
                     Spacer(Modifier.height(10.dp))
                     NeonButton("Voltar ao app", onClick = onDismiss)
                 }
-                AppBrandWordmark(modifier = Modifier.fillMaxWidth().height(56.dp))
             }
         }
     }
