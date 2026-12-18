@@ -241,6 +241,7 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
     }
 
     LaunchedEffect(playbackSession.videoId) {
+        hasPlayedOnce = false
         subtitleDelayMs = PlayerTrackPreferenceStorage.loadSubtitleDelayMs(playbackSession.videoId) ?: 0
         subtitleAutoSyncState = SubtitleAutoSyncUiState()
     }

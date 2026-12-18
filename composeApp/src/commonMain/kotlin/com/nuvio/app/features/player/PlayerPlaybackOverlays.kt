@@ -6,7 +6,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
@@ -29,6 +32,7 @@ internal fun BoxScope.PlayerPlaybackOverlays(
     horizontalSafePadding: Dp,
     onUnlock: () -> Unit,
     showOpeningOverlay: Boolean,
+    showSwitchSpinner: Boolean = false,
     backdropArtwork: String?,
     logo: String?,
     title: String,
@@ -80,6 +84,15 @@ internal fun BoxScope.PlayerPlaybackOverlays(
             showRemainingTime = showRemainingTime,
             modifier = Modifier.fillMaxSize(),
         )
+    }
+
+    AnimatedVisibility(
+        visible = showSwitchSpinner,
+        enter = fadeIn(),
+        exit = fadeOut(),
+        modifier = Modifier.align(Alignment.Center),
+    ) {
+        CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp, modifier = Modifier.size(44.dp))
     }
 
     AnimatedVisibility(
