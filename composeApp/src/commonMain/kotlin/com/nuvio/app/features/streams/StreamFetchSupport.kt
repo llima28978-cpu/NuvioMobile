@@ -17,6 +17,10 @@ internal data class InstalledStreamAddonTarget(
     val manifest: AddonManifest,
     /** The installed addon's URL, which places built-in Usenet among the addons. */
     val manifestUrl: String = "",
+    /** ID do episódio no formato que este addon aceita (kitsu, anilist, mal ou IMDb); vazio = o ID original. */
+    val requestId: String = "",
+    /** Tipo no formato que este addon aceita ("series" ou "anime"); vazio = o tipo original. */
+    val requestType: String = "",
 )
 
 internal fun ManagedAddon.streamAddonInstanceId(manifestId: String): String =

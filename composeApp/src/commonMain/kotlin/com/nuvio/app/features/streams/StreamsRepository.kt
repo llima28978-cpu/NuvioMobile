@@ -212,6 +212,8 @@ object StreamsRepository {
                     addonId = addon.streamAddonInstanceId(manifest.id),
                     manifest = manifest,
                     manifestUrl = addon.manifestUrl,
+                    requestId = com.nuvio.app.features.addons.AnimeIds.streamRequest(manifest, type, videoId)?.second.orEmpty(),
+                    requestType = com.nuvio.app.features.addons.AnimeIds.streamRequest(manifest, type, videoId)?.first.orEmpty(),
                 )
             }
 

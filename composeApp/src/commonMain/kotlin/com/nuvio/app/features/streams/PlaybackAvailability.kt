@@ -19,7 +19,7 @@ import com.nuvio.app.features.usenet.UsenetRepository
 import com.nuvio.app.features.usenet.UsenetStreamSource
 
 internal fun AddonManifest.supportsStream(type: String, videoId: String): Boolean =
-    supportsResource("stream", type, videoId)
+    com.nuvio.app.features.addons.AnimeIds.streamRequest(this, type, videoId) != null
 
 internal fun hasCompatiblePlaybackSource(
     addons: List<ManagedAddon>,

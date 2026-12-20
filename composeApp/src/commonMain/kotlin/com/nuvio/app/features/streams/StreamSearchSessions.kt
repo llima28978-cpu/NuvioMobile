@@ -242,8 +242,8 @@ private fun CoroutineScope.launchStreamSearchTasks(
             val url = buildAddonResourceUrl(
                 manifestUrl = addon.manifest.transportUrl,
                 resource = "stream",
-                type = targets.type,
-                id = targets.videoId,
+                type = addon.requestType.ifBlank { targets.type },
+                id = addon.requestId.ifBlank { targets.videoId },
             )
             log.d { "Fetching streams from: $url" }
             val group = runCatchingUnlessCancelled {

@@ -65,6 +65,7 @@ internal object HamuraAnimeAddon {
 
     private val catalogs = listOf(
         Cat("hamura-trending", "Em alta"),
+        Cat("hamura-airing", "Saindo esta semana"),
         Cat("hamura-season", "Temporada atual"),
         Cat("hamura-popular", "Populares"),
         Cat("hamura-top", "Mais bem avaliados"),
@@ -117,6 +118,21 @@ internal object HamuraAnimeAddon {
         val page = skip / PAGE + 1
         val (season, year) = currentSeason(0)
         val (nSeason, nYear) = currentSeason(1)
+        if (catalogId == "hamura-airing") {
+            val now = kotlin.time.Clock.System.now().toEpochMilliseconds() / 1000
+            val q = "query { Page(page:$page, perPage:$PAGE) { airingSchedules(notYetAired:true, airingAt_greater:$now, airingAt_lesser:${now + 7 * 86400}, sort:TIME) { episode media { $FIELDS isAdult countryOfOrigin } } } }"
+            val items = anilist(q)["data"]?.jsonObject?.get("Page")?.jsonObject?.get("airingSchedules")?.jsonArray ?: JsonArray(emptyList())
+            val seen = HashSet<String>()
+            return buildJsonObject {
+                putJsonArray("metas") {
+                    for (it in items) {
+                        val media = (it as? JsonObject)?.get("media") as? JsonObject ?: continue
+                        if (media.str("isAdult") == "true") continue
+                        if (seen.add(media.str("id").orEmpty())) add(preview(media))
+                    }
+                }
+            }
+        }
         val filters = StringBuilder("type:ANIME, isAdult:false")
         args["genre"]?.takeIf { it.isNotBlank() }?.let { filters.append(", genre:\"${it.replace("\"", "")}\"") }
         val sort: String
@@ -159,13 +175,19 @@ internal object HamuraAnimeAddon {
     private suspend fun meta(id: String): JsonObject {
         val aid = id.removePrefix("anilist:").substringBefore(':').toIntOrNull() ?: error("ID de anime inválido: $id")
         val query = """query { Media(id:$aid, type:ANIME) { $FIELDS
-            nextAiringEpisode{episode} trailer{id site} studios(isMain:true){nodes{name}} } }"""
-        val (root, kitsu) = coroutineScope {
+            idMal nextAiringEpisode{episode} trailer{id site} studios(isMain:true){nodes{name}} } }"""
+        val (root, ids) = coroutineScope {
             val a = async { anilist(query) }
             val k = async { withTimeoutOrNull(3_500) { kitsuId(aid.toString()) } }
-            a.await() to k.await()
+            val r = async { withTimeoutOrNull(3_500) { armIds(aid.toString()) } }
+            val rootJson = a.await()
+            val kid = k.await()
+            val arm = r.await()
+            rootJson to Triple(kid ?: arm?.kitsu, arm?.imdb, arm?.mal)
         }
         val m = root["data"]?.jsonObject?.get("Media")?.jsonObject ?: error("Anime não encontrado")
+        val kitsu = ids.first
+        AnimeIds.put(AnimeIds.Entry(aid.toString(), kitsu, m.str("idMal") ?: ids.third, ids.second))
         val aired = (m["nextAiringEpisode"] as? JsonObject)?.get("episode")?.jsonPrimitive?.intOrNull?.minus(1)
         val total = m["episodes"]?.jsonPrimitive?.intOrNull ?: aired
         val isMovie = m.str("format") == "MOVIE"
@@ -224,6 +246,13 @@ internal object HamuraAnimeAddon {
             id
         } catch (e: Exception) { null }
     }
+
+    /** IDs do mesmo anime em outros catálogos (serviço público de mapeamento "ARM"). Falha em silêncio. */
+    private suspend fun armIds(anilistId: String): AnimeIds.Entry? = try {
+        val text = httpGetText("https://arm.haglund.dev/api/v2/ids?source=anilist&id=$anilistId")
+        val o = json.parseToJsonElement(text).jsonObject
+        AnimeIds.Entry(anilistId, o.str("kitsu"), o.str("myanimelist"), o.str("imdb"))
+    } catch (e: Exception) { null }
 
     // ---------------- utilidades ----------------
 
