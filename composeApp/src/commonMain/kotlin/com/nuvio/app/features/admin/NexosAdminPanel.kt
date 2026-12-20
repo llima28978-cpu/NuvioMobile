@@ -240,7 +240,7 @@ private fun AdminPanel(isOwner: Boolean, onBack: () -> Unit) {
                     ) { Text("N", color = Red, fontSize = 26.sp, fontWeight = FontWeight.Black) }
                     Column {
                         Text(if (isOwner) "Olá, Dono" else "Olá, Admin", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                        Text("Painel de controle do NEXOS STREM", color = Dim, fontSize = 12.sp)
+                        Text("Painel de controle do Hamura", color = Dim, fontSize = 12.sp)
                     }
                 }
                 tiles.chunked(2).forEach { row ->

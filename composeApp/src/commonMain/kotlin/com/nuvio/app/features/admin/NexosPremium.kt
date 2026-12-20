@@ -391,7 +391,7 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
                     Image(painterResource(Res.drawable.nexos_crown), null, Modifier.size(width = 96.dp, height = 78.dp), contentScale = ContentScale.Fit)
                     Text("Seja Premium!", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
                     Text(
-                        "Desbloqueie o máximo do NEXOS STREM e tenha uma experiência ainda melhor!",
+                        "Desbloqueie o máximo do Hamura e tenha uma experiência ainda melhor!",
                         color = Muted, fontSize = 14.sp, textAlign = TextAlign.Center,
                     )
                     if (NexosPremium.isPremium) {
@@ -584,7 +584,7 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
                     val latest = payments.firstOrNull()
                     val (head, text, color) = when (latest?.status) {
                         "pending" -> Triple("Pagamento enviado!", "Estamos conferindo se o dinheiro caiu na conta. Assim que o responsável aprovar, seu Premium é liberado e você recebe uma notificação.", Gold)
-                        "approved" -> Triple("Premium ativado!", "Pagamento confirmado. Obrigado por apoiar o NEXOS STREM!", Color(0xFF7CE39B))
+                        "approved" -> Triple("Premium ativado!", "Pagamento confirmado. Obrigado por apoiar o Hamura!", Color(0xFF7CE39B))
                         "rejected" -> Triple("Pagamento não confirmado", "Não encontramos o seu pagamento." + (latest.note?.takeIf { it.isNotBlank() }?.let { " Motivo: $it" } ?: "") + " Se você pagou, fale com o responsável" + (if (contact.isNotBlank()) " ($contact)" else "") + ".", Color(0xFFFF6B6B))
                         else -> Triple("Nenhum pagamento em análise", "Quando você informar um pagamento, o status aparece aqui.", Muted)
                     }

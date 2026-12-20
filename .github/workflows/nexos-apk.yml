@@ -1,4 +1,4 @@
-name: NEXOS STREM APK
+name: Hamura APK
 
 on:
   push:
@@ -53,5 +53,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           V=1.2.${{ github.run_number }}
-          cp androidApp/build/outputs/apk/full/benchmark/androidApp-full-benchmark.apk "NEXOS-STREM-$V.apk"
-          gh release create "v$V" "NEXOS-STREM-$V.apk" --title "NEXOS STREM $V" --notes "Nova versão $V" --target "$GITHUB_SHA"
+          cp androidApp/build/outputs/apk/full/benchmark/androidApp-full-benchmark.apk "Hamura-$V.apk"
+          gh release create "v$V" "Hamura-$V.apk" --title "Hamura $V" --notes "Nova versão $V" --target "$GITHUB_SHA"

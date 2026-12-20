@@ -81,20 +81,20 @@ object AddonRepository {
         log.d { "initialize() — loading local addons for profile $currentProfileId" }
 
         val rawLoadedUrls = dedupeManifestUrls(AddonStorage.loadInstalledAddonUrls(currentProfileId))
-        // NEXOS: FenixFlix removido; o padrão agora é o FrostStream.
-        val removedFenix = rawLoadedUrls.any { it.contains("fenixflix", ignoreCase = true) }
-        val loadedUrls = rawLoadedUrls.filterNot { it.contains("fenixflix", ignoreCase = true) }
-        // Sem um addon de metadados, a tela de detalhes falha ("Nenhum addon fornece metadados").
-        // Garante o Cinemeta (público, padrão do ecossistema) para título, sinopse, capa e elenco.
+        // Hamura: só anime. O Cinemeta (filmes e séries) sai; o catálogo vem do addon embutido "Hamura Animes".
+        val removedFenix = rawLoadedUrls.any {
+            it.contains("fenixflix", ignoreCase = true) || it.contains("cinemeta", ignoreCase = true)
+        }
+        val loadedUrls = rawLoadedUrls.filterNot {
+            it.contains("fenixflix", ignoreCase = true) || it.contains("cinemeta", ignoreCase = true)
+        }
         val needsDefaultMeta = !isUsingPrimaryAddonsFromSecondaryProfile() &&
-            loadedUrls.none { it.contains("cinemeta", ignoreCase = true) }
+            loadedUrls.none { it == HamuraAnimeAddon.MANIFEST_URL }
         val needsFenix = !isUsingPrimaryAddonsFromSecondaryProfile() &&
             loadedUrls.none { it.contains("froststream", ignoreCase = true) }
-        val storedUrls = loadedUrls +
-            listOfNotNull(
-                DEFAULT_META_ADDON_URL.takeIf { needsDefaultMeta },
-                DEFAULT_FENIX_ADDON_URL.takeIf { needsFenix },
-            )
+        val storedUrls = listOfNotNull(HamuraAnimeAddon.MANIFEST_URL.takeIf { needsDefaultMeta }) +
+            loadedUrls +
+            listOfNotNull(DEFAULT_FENIX_ADDON_URL.takeIf { needsFenix })
         val enabledByUrl = loadLocalEnabledStates()
         log.d { "initialize() — local addon count: ${storedUrls.size}" }
         if (storedUrls.isEmpty()) return

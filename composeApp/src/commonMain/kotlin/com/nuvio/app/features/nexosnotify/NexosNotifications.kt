@@ -161,7 +161,7 @@ object NexosNotificationChecks {
             NexosNotificationCenter.add(
                 type = NexosNotifyType.APP,
                 key = update.tag,
-                title = "Nova versão do NEXOS STREM",
+                title = "Nova versão do Hamura",
                 body = "A versão ${update.tag} já está disponível para baixar.",
             )
         }
