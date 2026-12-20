@@ -138,7 +138,7 @@ private data class Stats(
 @Serializable
 private data class RoleRow(val role: String = "user")
 
-private val Red = Color(0xFFE5213B)
+private val Red = Color(0xFFE11D2E)
 private val Blue = Color(0xFF4D8DFF)
 private val Dim = Color(0xFF8E93A6)
 private val CardBg = Color(0xFF12172A)
@@ -196,7 +196,7 @@ private fun AdminPanel(isOwner: Boolean, onBack: () -> Unit) {
     val neon = androidx.compose.ui.graphics.Brush.linearGradient(listOf(Red, Blue))
     Column(
         modifier = Modifier.fillMaxSize()
-            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF14091A), Color(0xFF070B18), Color(0xFF060812))))
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF3A0810), Color(0xFF0A0A0D), Color(0xFF0A0A0D))))
             .drawBehind {
                 drawLine(Color(0x552D6BFF), Offset(0f, size.height * 0.55f), Offset(size.width * 0.35f, size.height * 0.30f), strokeWidth = 3f)
                 drawLine(Color(0x33FF1F3D), Offset(size.width, size.height * 0.45f), Offset(size.width * 0.55f, size.height * 0.80f), strokeWidth = 3f)

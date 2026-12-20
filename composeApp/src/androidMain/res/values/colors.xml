@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="app_icon_background">#000000</color>
-    <color name="nuvio_background">#07080F</color>
-    <color name="nexos_splash_black">#FF07080F</color>
+    <color name="nuvio_background">#0A0A0D</color>
+    <color name="nexos_splash_black">#FF0A0A0D</color>
 </resources>

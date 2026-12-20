@@ -174,19 +174,19 @@ object ThemeColors {
         backgroundCard = Color(0xFF171B2C),
     )
 
-    /** Identidade NEXOS STREM: fundo azul-noite, destaque vermelho. */
+    /** Visual Hamura: fundo preto, destaque vermelho. */
     val Nexos = ThemeColorPalette(
-        secondary = Color(0xFFE5213B),
-        secondaryVariant = Color(0xFF2F6BFF),
-        accentGradient = listOf(Color(0xFFE5213B), Color(0xFF7A3FD0), Color(0xFF2F6BFF)),
-        nativeAccentHex = "#E5213B",
+        secondary = Color(0xFFE11D2E),
+        secondaryVariant = Color(0xFF9B1220),
+        accentGradient = listOf(Color(0xFFFF4D5A), Color(0xFFE11D2E), Color(0xFF9B1220)),
+        nativeAccentHex = "#E11D2E",
         onSecondary = Color.White,
         onSecondaryVariant = Color.White,
-        focusRing = Color(0xFF5B8CFF),
-        focusBackground = Color(0xFF14264F),
-        background = Color(0xFF070B18),
-        backgroundElevated = Color(0xFF0F1630),
-        backgroundCard = Color(0xFF16204A),
+        focusRing = Color(0xFFFF4D5A),
+        focusBackground = Color(0xFF3A0810),
+        background = Color(0xFF0A0A0D),
+        backgroundElevated = Color(0xFF14141A),
+        backgroundCard = Color(0xFF1E1E26),
     )
 
     @Suppress("UNUSED_PARAMETER")

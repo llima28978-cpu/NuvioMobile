@@ -43,11 +43,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 
-private val CBg = Color(0xFF070B18)
-private val CCard = Color(0xFF16204A)
-private val CBlue = Color(0xFF2F6BFF)
-private val CRed = Color(0xFFE5213B)
-private val CGradient = Brush.horizontalGradient(listOf(CRed, Color(0xFF7A3FD0), CBlue))
+private val CBg = Color(0xFF0A0A0D)
+private val CCard = Color(0xFF1E1E26)
+private val CBlue = Color(0xFF9B1220)
+private val CRed = Color(0xFFE11D2E)
+private val CGradient = Brush.horizontalGradient(listOf(CRed, Color(0xFFC41828), CBlue))
 
 private fun fmt(ms: Long): String {
     val s = (ms / 1000).coerceAtLeast(0)

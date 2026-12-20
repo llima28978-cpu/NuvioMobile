@@ -140,7 +140,7 @@ internal object NexosCommentsRepository {
     }
 }
 
-private val NexosRed = Color(0xFFE5213B)
+private val NexosRed = Color(0xFFE11D2E)
 private val NexosBlue = Color(0xFF4D8DFF)
 private val Dim = Color(0xFF8E93A6)
 private const val OWNER_EMAIL = "llima28978@gmail.com"
@@ -367,7 +367,7 @@ private fun CommentsScreen(contentType: String, contentId: String, onBack: () ->
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(Color(0xFF070B18)).statusBarsPadding().navigationBarsPadding()) {
+    Column(modifier = Modifier.fillMaxSize().background(Color(0xFF0A0A0D)).statusBarsPadding().navigationBarsPadding()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,

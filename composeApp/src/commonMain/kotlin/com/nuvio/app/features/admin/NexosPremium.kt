@@ -354,7 +354,7 @@ private fun NexosPremiumDialog(onDismiss: () -> Unit) {
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Brush.verticalGradient(listOf(Color(0xFF1A0A18), Color(0xFF0A0D1F), Color(0xFF060812)))),
+                .background(Brush.verticalGradient(listOf(Color(0xFF1A0A18), Color(0xFF0A0D1F), Color(0xFF0A0A0D)))),
         ) {
             Column(
                 Modifier

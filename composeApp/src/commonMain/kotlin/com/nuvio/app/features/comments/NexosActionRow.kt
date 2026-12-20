@@ -117,7 +117,7 @@ fun NexosActionRow(
         )
         ActionItem(
             icon = if (isSaved) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-            tint = if (isSaved) Color(0xFFE5213B) else Color.White,
+            tint = if (isSaved) Color(0xFFE11D2E) else Color.White,
             label = if (isSaved) "Favoritado" else "Favoritar",
             onClick = onSaveClick,
             onLongClick = onSaveLongClick,

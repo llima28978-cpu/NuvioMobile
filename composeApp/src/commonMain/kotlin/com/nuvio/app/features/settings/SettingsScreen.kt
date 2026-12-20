@@ -673,7 +673,7 @@ private fun MobileSettingsScreen(
                                             description = "Denúncias, usuários, avisos e addons",
                                             icon = Icons.Filled.AdminPanelSettings,
                                             isTablet = false,
-                                            accentOverride = androidx.compose.ui.graphics.Color(0xFFE5213B),
+                                            accentOverride = androidx.compose.ui.graphics.Color(0xFFE11D2E),
                                             onClick = { adminOpen = true },
                                         )
                                     }

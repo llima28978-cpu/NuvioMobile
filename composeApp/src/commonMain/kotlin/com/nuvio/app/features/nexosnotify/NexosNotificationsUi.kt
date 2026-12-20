@@ -44,10 +44,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
-private val NxBg = Color(0xFF070B18)
-private val NxCard = Color(0xFF16204A)
-private val NxRed = Color(0xFFE5213B)
-private val NxBlue = Color(0xFF2F6BFF)
+private val NxBg = Color(0xFF0A0A0D)
+private val NxCard = Color(0xFF1E1E26)
+private val NxRed = Color(0xFFE11D2E)
+private val NxBlue = Color(0xFF9B1220)
 
 private fun timeAgo(timeMs: Long): String {
     val diff = kotlin.time.Clock.System.now().toEpochMilliseconds() - timeMs
